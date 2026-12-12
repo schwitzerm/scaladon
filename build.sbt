@@ -23,11 +23,12 @@ lazy val catsVersion            = "2.13.0"
 lazy val catsEffectVersion      = "3.7.1"
 lazy val circeVersion           = "0.14.17"
 lazy val http4sVersion          = "0.23.39"
-lazy val fs2Version             = "3.15.0"
+lazy val fs2Version             = "3.16.0"
 lazy val munitVersion           = "1.3.6"
 lazy val munitCatsEffectVersion = "2.2.1"
 lazy val munitScalacheckVersion = "1.3.1"
 lazy val scalacheckVersion      = "1.20.0"
+lazy val slf4jNopVersion        = "2.0.20"
 
 // scaladon-core: values and errors only; no third-party compile dependency is allowed here.
 lazy val core = project
@@ -89,7 +90,7 @@ lazy val http4s = project
       "org.http4s"     %% "http4s-ember-client" % http4sVersion,
       "org.typelevel"  %% "cats-effect"         % catsEffectVersion,
       "co.fs2"         %% "fs2-io"              % fs2Version,
-      "org.slf4j"       % "slf4j-nop"           % "2.0.20"               % Test,
+      "org.slf4j"       % "slf4j-nop"           % slf4jNopVersion        % Test,
       "org.scalameta"  %% "munit"               % munitVersion           % Test,
       "org.typelevel"  %% "munit-cats-effect"   % munitCatsEffectVersion % Test,
       "org.scalameta"  %% "munit-scalacheck"    % munitScalacheckVersion % Test,
