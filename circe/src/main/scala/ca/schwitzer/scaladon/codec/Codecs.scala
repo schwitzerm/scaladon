@@ -327,7 +327,7 @@ object Codecs:
       apiVersions   <- cursor.get[ApiVersions]("api_versions")
       registrations <- cursor.get[Registrations]("registrations")
       configuration <- cursor.get[InstanceConfiguration]("configuration")
-      contactEmail <- cursor.get[Option[Json]]("contact").flatMap {
+      contactEmail  <- cursor.get[Option[Json]]("contact").flatMap {
         case Some(json) => json.hcursor.get[Option[String]]("email")
         case None       => Right(None)
       }
@@ -380,14 +380,15 @@ object Codecs:
     .get[Option[Json]](field)
     .flatMap(_.traverse(accountDecoder.decodeJson))
 
-  given Decoder[AccountField] = Decoder.instance { cursor =>
-    //noinspection DuplicatedCode
+  private def fieldDecoder[A](wrap: (String, String, Option[Instant]) => A): Decoder[A] = Decoder.instance { cursor =>
     for
-      name       <- cursor.get[String]("name")
-      value      <- cursor.get[String]("value")
+      name <- cursor.get[String]("name")
+      value <- cursor.get[String]("value")
       verifiedAt <- optionalTimestamp(cursor, "verified_at")
-    yield AccountField(name, value, verifiedAt)
+    yield wrap(name, value, verifiedAt)
   }
+
+  given Decoder[AccountField] = fieldDecoder(AccountField.apply)
 
   given Decoder[AccountRole] = Decoder.instance { cursor =>
     for
@@ -488,14 +489,7 @@ object Codecs:
     )
   }
 
-  given Decoder[ProfileField] = Decoder.instance { cursor =>
-    //noinspection DuplicatedCode
-    for
-      name       <- cursor.get[String]("name")
-      value      <- cursor.get[String]("value")
-      verifiedAt <- optionalTimestamp(cursor, "verified_at")
-    yield ProfileField(name, value, verifiedAt)
-  }
+  given Decoder[ProfileField] = fieldDecoder(ProfileField.apply)
 
   given Decoder[Profile] = Decoder.instance { cursor =>
     for
