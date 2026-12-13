@@ -1,6 +1,6 @@
 package ca.schwitzer.scaladon.api
 
-import cats.{MonadThrow, ~>}
+import cats.{~>, MonadThrow}
 
 import scala.concurrent.duration.FiniteDuration
 

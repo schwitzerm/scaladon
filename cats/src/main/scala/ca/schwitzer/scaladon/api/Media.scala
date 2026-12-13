@@ -1,6 +1,6 @@
 package ca.schwitzer.scaladon.api
 
-import cats.{MonadThrow, ~>}
+import cats.{~>, MonadThrow}
 
 import ca.schwitzer.scaladon.codec.Codecs.given
 import ca.schwitzer.scaladon.domain.{Id, MediaAttachment}

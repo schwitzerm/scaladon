@@ -4,7 +4,7 @@ import cats.{Eq, Order, Show}
 import cats.effect.{IO, Ref}
 import munit.CatsEffectSuite
 
-import ca.schwitzer.scaladon.api.{Endpoint, EndpointRunner, attemptApi}
+import ca.schwitzer.scaladon.api.{attemptApi, Endpoint, EndpointRunner}
 import ca.schwitzer.scaladon.codec.Codecs.given
 import ca.schwitzer.scaladon.domain.{ApiError, HttpStatus, Id}
 import ca.schwitzer.scaladon.http.{BearerToken, Host, HttpBackend, HttpMethod, Request, Response}

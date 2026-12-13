@@ -1,6 +1,6 @@
 package ca.schwitzer.scaladon.api
 
-import cats.{MonadThrow, ~>}
+import cats.{~>, MonadThrow}
 import java.net.URLEncoder
 import java.nio.charset.StandardCharsets
 import java.security.MessageDigest

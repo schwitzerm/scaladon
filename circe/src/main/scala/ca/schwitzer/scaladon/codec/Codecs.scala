@@ -200,7 +200,8 @@ object Codecs:
   private def decodeOption(json: Option[Json]): Either[DecodingFailure, Option[Status]] =
     json.traverse(status.decodeJson)
 
-  // --- Instance (GET /api/v2/instance) ---
+  // --- instance ---
+
   given Decoder[TimelineAccess] =
     Decoder.decodeString.emap(value => TimelineAccess.fromWire(value).toRight(s"Unknown timeline access '$value'"))
 
@@ -342,7 +343,7 @@ object Codecs:
     )
   }
 
-  // --- accounts codecs ---
+  // --- accounts ---
 
   private def flag(cursor: HCursor, field: String): Decoder.Result[Boolean] = cursor
     .get[Option[Boolean]](field)
@@ -537,7 +538,8 @@ object Codecs:
       formattedFields = formattedFields
     )
   }
-  // --- statuses codecs ---
+
+  // --- statuses ---
 
   given Decoder[QuoteState] =
     Decoder.decodeString.emap(value => QuoteState.fromWire(value).toRight(s"Unknown quote state '$value'"))
@@ -668,7 +670,7 @@ object Codecs:
     else cursor.as[Status].map(StatusPostResult.Posted.apply)
   }
 
-  // --- collections/notifications codecs ---
+  // --- collections and notifications ---
 
   given Decoder[ShallowTag] = Decoder.forProduct2("name", "url")(ShallowTag.apply)
 
@@ -757,7 +759,8 @@ object Codecs:
       fallback = fallback
     )
   }
-  // --- oauth codecs ---
+
+  // --- oauth ---
 
   /** The Token entity's `created_at` is a UNIX timestamp in seconds, unlike every other timestamp in the API. An RFC
     * 3339 string is also accepted so a proxy or a future server revision does not break token exchange.
@@ -827,7 +830,7 @@ object Codecs:
     "picture"
   )(UserInfo.apply)
 
-  // --- shared entities codecs ---
+  // --- shared entities ---
 
   /** Tag history counts are integers in the docs but numeric strings on real payloads. */
   private val intLike: Decoder[Int] = Decoder.decodeJson.emap(json =>
@@ -870,7 +873,7 @@ object Codecs:
     yield Poll(id, expiresAt, expired, multiple, votesCount, votersCount, voted, ownVotes, options)
   }
 
-  // --- discovery codecs ---
+  // --- discovery ---
 
   /** Search always serializes the three arrays (empty when nothing matched); the decoder stays tolerant of a missing or
     * null category so a server that omits one does not fail the whole result. `collections` is not modelled and is
@@ -884,7 +887,7 @@ object Codecs:
     yield SearchResults(accounts, statuses, hashtags)
   }
 
-  // --- async-refresh codecs ---
+  // --- async refreshes ---
 
   given Decoder[AsyncRefreshState] = Decoder.decodeString.emap(value =>
     AsyncRefreshState.fromWire(value).toRight(s"Unknown async refresh state '$value'")
@@ -897,7 +900,8 @@ object Codecs:
       resultCount <- cursor.get[Option[Int]]("result_count")
     yield AsyncRefreshStatus(id, status, resultCount)
   }
-  // --- notifications-v2 codecs ---
+
+  // --- notifications v2 ---
 
   given Decoder[NotificationGroup] = Decoder.instance { cursor =>
     for
@@ -936,7 +940,8 @@ object Codecs:
   }
 
   given Decoder[UnreadCount] = Decoder.forProduct1("count")(UnreadCount.apply)
-  // --- reports and lists codecs ---
+
+  // --- reports and lists ---
 
   given Decoder[ReportCategory] =
     Decoder.decodeString.emap(value => ReportCategory.fromWire(value).toRight(s"Unknown report category '$value'"))
@@ -984,7 +989,8 @@ object Codecs:
       exclusive     <- flag(cursor, "exclusive")
     yield MastodonList(id, title, repliesPolicy, exclusive)
   }
-  // --- filters-markers codecs ---
+
+  // --- filters and markers ---
 
   given Decoder[FilterContext] =
     Decoder.decodeString.emap(value => FilterContext.fromWire(value).toRight(s"Unknown filter context '$value'"))
@@ -1033,7 +1039,8 @@ object Codecs:
         yield markers.updated(timeline, marker)
     }
   }
-  // --- announcements and trends codecs ---
+
+  // --- announcements and trends ---
 
   given Decoder[CustomEmoji] = Decoder.instance { cursor =>
     for
@@ -1134,7 +1141,7 @@ object Codecs:
     )
   }
 
-  // --- suggestions and push codecs ---
+  // --- suggestions and push ---
 
   given Decoder[SuggestionSource] =
     Decoder.decodeString.emap(value => SuggestionSource.fromWire(value).toRight(s"Unknown suggestion source '$value'"))

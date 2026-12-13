@@ -71,7 +71,4 @@ object Endpoint:
     Endpoint(method, path, Nil, None, authenticated, decodeWith[A], multipart = Some(Multipart(parts)))
 
   private def decodeWith[A](using decoder: Decoder[A]): Json => Either[ApiError, A] = json =>
-    decoder
-      .decodeJson(json)
-      .left
-      .map(failure => ApiError.Decode(failure.message))
+    decoder.decodeJson(json).left.map(failure => ApiError.Decode(failure.message))

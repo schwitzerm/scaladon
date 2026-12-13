@@ -1,6 +1,6 @@
 package ca.schwitzer.scaladon.http
 
-import cats.{Applicative, ~>}
+import cats.{~>, Applicative}
 
 /** The single seam between pure code and the network.
   *

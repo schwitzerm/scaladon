@@ -1,6 +1,6 @@
 package ca.schwitzer.scaladon
 
-import cats.{MonadThrow, ~>}
+import cats.{~>, MonadThrow}
 
 import ca.schwitzer.scaladon.api.{
   Accounts,

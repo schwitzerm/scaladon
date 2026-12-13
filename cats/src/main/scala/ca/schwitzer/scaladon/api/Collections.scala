@@ -1,6 +1,6 @@
 package ca.schwitzer.scaladon.api
 
-import cats.{MonadThrow, ~>}
+import cats.{~>, MonadThrow}
 import io.circe.{Decoder, Json}
 
 import ca.schwitzer.scaladon.codec.Codecs.given

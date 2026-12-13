@@ -1,9 +1,9 @@
 package ca.schwitzer.scaladon.api
 
-import cats.{MonadThrow, ~>}
+import cats.{~>, MonadThrow}
 
 import ca.schwitzer.scaladon.codec.Codecs.given
-import ca.schwitzer.scaladon.domain.{Profile as UserProfile}
+import ca.schwitzer.scaladon.domain.Profile as UserProfile
 
 /** The "Profile" section (Mastodon 4.6+): the current user's editable profile.
   *
