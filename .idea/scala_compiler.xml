@@ -2,8 +2,8 @@
 <project version="4">
   <component name="ScalaCompilerConfiguration">
     <option name="separateProdTestSources" value="true" />
-    <profile name="SBT 1" modules="scaladon" />
-    <profile name="sbt 1" modules="scaladon.main,scaladon.test">
+    <profile name="SBT 1" modules="scaladon,scaladon.scaladon-cats,scaladon.scaladon-circe,scaladon.scaladon-core,scaladon.scaladon-http4s" />
+    <profile name="sbt 1" modules="scaladon.main,scaladon.scaladon-cats.main,scaladon.scaladon-cats.test,scaladon.scaladon-circe.main,scaladon.scaladon-circe.test,scaladon.scaladon-core.main,scaladon.scaladon-core.test,scaladon.scaladon-http4s.main,scaladon.scaladon-http4s.test,scaladon.test">
       <option name="deprecationWarnings" value="true" />
       <option name="uncheckedWarnings" value="true" />
       <option name="featureWarnings" value="true" />

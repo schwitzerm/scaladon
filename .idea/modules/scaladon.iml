@@ -6,10 +6,6 @@
   <component name="NewModuleRootManager" LANGUAGE_LEVEL="JDK_27" inherit-compiler-output="true">
     <exclude-output />
     <content url="file://$MODULE_DIR$/../..">
-      <excludeFolder url="file://$MODULE_DIR$/../../.bsp" />
-      <excludeFolder url="file://$MODULE_DIR$/../../.omo" />
-      <excludeFolder url="file://$MODULE_DIR$/../../.plan" />
-      <excludeFolder url="file://$MODULE_DIR$/../../.tmp" />
       <excludeFolder url="file://$MODULE_DIR$/../../target" />
     </content>
     <orderEntry type="inheritedJdk" />
