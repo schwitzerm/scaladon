@@ -10,14 +10,13 @@ import ca.schwitzer.scaladon.http.HttpBackend
 
 /** The translation seam between a `Future`-based transport and effect-polymorphic code.
   *
-  * An existing transport is `HttpRequest => Future[HttpResponse]`. Instead of rewriting it, wrap it
-  * as `HttpBackend[Future]` and apply `futureBackendToIO`: the natural transformation lifts every
-  * response into `IO`, and the pure API layers above never learn that a `Future` was involved.
-  * The reverse direction (`ioBackendToFuture`) keeps the old `Future`-based API usable from a new
-  * `IO`-based transport.
+  * An existing transport is `HttpRequest => Future[HttpResponse]`. Instead of rewriting it, wrap it as
+  * `HttpBackend[Future]` and apply `futureBackendToIO`: the natural transformation lifts every response into `IO`, and
+  * the pure API layers above never learn that a `Future` was involved. The reverse direction (`ioBackendToFuture`)
+  * keeps the old `Future`-based API usable from a new `IO`-based transport.
   *
-  * `Future` is not cancelable and starts eagerly; `IO` is lazy and cancelable. Lifting is safe
-  * (you gain a lazy wrapper around an already eager computation); demoting loses cancellation.
+  * `Future` is not cancelable and starts eagerly; `IO` is lazy and cancelable. Lifting is safe (you gain a lazy wrapper
+  * around an already eager computation); demoting loses cancellation.
   */
 object FutureTranslation:
 

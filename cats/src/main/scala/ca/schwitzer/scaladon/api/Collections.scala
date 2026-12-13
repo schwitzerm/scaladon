@@ -9,9 +9,9 @@ import ca.schwitzer.scaladon.http.HttpMethod
 
 /** The "Collections" section (Mastodon 4.6+, API version 10), as an algebra of values.
   *
-  * A collection is a user-curated list of recommended accounts. Adding someone can require their
-  * consent, so an item carries a [[ca.schwitzer.scaladon.domain.CollectionItemState]] rather than
-  * appearing or not. `F` is the effect; failures are raised as `ApiException(ApiError)`.
+  * A collection is a user-curated list of recommended accounts. Adding someone can require their consent, so an item
+  * carries a [[ca.schwitzer.scaladon.domain.CollectionItemState]] rather than appearing or not. `F` is the effect;
+  * failures are raised as `ApiException(ApiError)`.
   */
 trait Collections[F[_]]:
 
@@ -177,7 +177,7 @@ object Collections:
       discoverable: Option[Boolean],
       accountIds: List[Id]
   ): Json =
-    val required = List("name" -> Json.fromString(name))
+    val required       = List("name" -> Json.fromString(name))
     val accountIdsJson =
       if accountIds.isEmpty then Nil
       else List("account_ids" -> Json.arr(accountIds.map(id => Json.fromString(id.value))*))
@@ -232,8 +232,7 @@ object Collections:
 
   /** Decode a value the API wraps under a named key, keeping the plain entity decoder reusable. */
   private def field[A](name: String)(using Decoder[A]): Json => Either[ApiError, A] =
-    json =>
-      json.hcursor.downField(name).as[A].left.map(failure => ApiError.Decode(failure.message))
+    json => json.hcursor.downField(name).as[A].left.map(failure => ApiError.Decode(failure.message))
 
 private final class LiveCollections[F[_]](runner: EndpointRunner[F]) extends Collections[F]:
 

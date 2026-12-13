@@ -13,4 +13,3 @@ object Visibility:
 
   /** Total inverse of [[Visibility.wire]]; `None` for values this version does not know. */
   def fromWire(value: String): Option[Visibility] = all.find(_.wire == value)
-

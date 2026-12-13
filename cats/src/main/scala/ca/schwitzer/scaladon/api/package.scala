@@ -9,8 +9,8 @@ package object api:
   extension [F[_], A](fa: F[A])
     /** Turn a typed API failure into a value, leaving defects and cancellation in the effect.
       *
-      * `fa.attempt` would also capture `OutOfMemoryError`, bugs and cancellation; this catches only
-      * [[ApiException]] so the error channel keeps meaning what it should.
+      * `fa.attempt` would also capture `OutOfMemoryError`, bugs and cancellation; this catches only [[ApiException]] so
+      * the error channel keeps meaning what it should.
       */
     def attemptApi(using F: MonadThrow[F]): F[Either[ApiError, A]] =
       F.handleErrorWith(F.map(fa)(Right(_))) {

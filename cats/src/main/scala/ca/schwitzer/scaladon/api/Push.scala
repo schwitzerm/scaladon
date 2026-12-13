@@ -8,19 +8,18 @@ import ca.schwitzer.scaladon.http.HttpMethod
 
 /** The "Push" section: the Web Push API subscription attached to the current access token.
   *
-  * A token can have at most one subscription, and creating a new one deletes the old one. All
-  * request bodies are `application/x-www-form-urlencoded` because the API documents nested form
-  * parameters (`subscription[keys][p256dh]`, `data[alerts][mention]`, `data[policy]`). The
-  * serializer also returns `server_key` (the instance's VAPID key) and `policy`; the PUT method
-  * nests `policy` under `data` in the server's controller even though one documentation page
+  * A token can have at most one subscription, and creating a new one deletes the old one. All request bodies are
+  * `application/x-www-form-urlencoded` because the API documents nested form parameters (`subscription[keys][p256dh]`,
+  * `data[alerts][mention]`, `data[policy]`). The serializer also returns `server_key` (the instance's VAPID key) and
+  * `policy`; the PUT method nests `policy` under `data` in the server's controller even though one documentation page
   * lists it at the top level.
   */
 trait Push[F[_]]:
 
   /** `POST /api/v1/push/subscription`; replaces any existing subscription for this token.
     *
-    * `standard` selects RFC 8030/8291/8292 framing (Mastodon 4.4+). Only the alerts set to
-    * `Some(...)` are sent; absent ones keep the server default (`false`).
+    * `standard` selects RFC 8030/8291/8292 framing (Mastodon 4.4+). Only the alerts set to `Some(...)` are sent; absent
+    * ones keep the server default (`false`).
     */
   def create(
       endpoint: String,
@@ -91,26 +90,26 @@ object Push:
       auth: String
   ): List[(String, String)] =
     List(
-      "subscription[endpoint]" -> endpoint,
+      "subscription[endpoint]"     -> endpoint,
       "subscription[keys][p256dh]" -> p256dh,
-      "subscription[keys][auth]" -> auth
+      "subscription[keys][auth]"   -> auth
     )
 
   /** The alert keys, in the order the API documents them; absent flags are omitted. */
   private val alertFieldsByName: List[(String, PushAlertSettings => Option[Boolean])] =
     List(
-      "mention" -> (_.mention),
-      "quote" -> (_.quote),
-      "status" -> (_.status),
-      "reblog" -> (_.reblog),
-      "follow" -> (_.follow),
+      "mention"        -> (_.mention),
+      "quote"          -> (_.quote),
+      "status"         -> (_.status),
+      "reblog"         -> (_.reblog),
+      "follow"         -> (_.follow),
       "follow_request" -> (_.followRequest),
-      "favourite" -> (_.favourite),
-      "poll" -> (_.poll),
-      "update" -> (_.update),
-      "quoted_update" -> (_.quotedUpdate),
-      "admin.sign_up" -> (_.adminSignUp),
-      "admin.report" -> (_.adminReport)
+      "favourite"      -> (_.favourite),
+      "poll"           -> (_.poll),
+      "update"         -> (_.update),
+      "quoted_update"  -> (_.quotedUpdate),
+      "admin.sign_up"  -> (_.adminSignUp),
+      "admin.report"   -> (_.adminReport)
     )
 
   private def alertFields(alerts: PushAlertSettings): List[(String, String)] =

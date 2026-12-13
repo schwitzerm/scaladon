@@ -4,9 +4,8 @@ import java.nio.charset.StandardCharsets
 
 /** One part of a `multipart/form-data` body.
   *
-  * A part is either a text field (no filename) or a file field (`filename` and, normally, a
-  * `contentType`). The bytes are kept raw so the transport layer never has to guess an encoding;
-  * use [[MultipartPart.text]] for UTF-8 strings.
+  * A part is either a text field (no filename) or a file field (`filename` and, normally, a `contentType`). The bytes
+  * are kept raw so the transport layer never has to guess an encoding; use [[MultipartPart.text]] for UTF-8 strings.
   */
 final case class MultipartPart(
     name: String,

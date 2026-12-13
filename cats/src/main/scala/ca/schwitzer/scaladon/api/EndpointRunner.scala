@@ -13,10 +13,9 @@ import ca.schwitzer.scaladon.http.{BearerToken, Host, HttpBackend, Request, Resp
 
 /** Interprets [[Endpoint]] values against an [[HttpBackend]].
   *
-  * Compiles the description into a [[Request]], attaches the bearer token when the endpoint needs
-  * one, and raises an [[ApiException]] carrying a structured [[ApiError]] for every expected
-  * failure. `F` needs only `MonadThrow`: any effect with an error channel works, and `mapK`
-  * translates the runner between effects.
+  * Compiles the description into a [[Request]], attaches the bearer token when the endpoint needs one, and raises an
+  * [[ApiException]] carrying a structured [[ApiError]] for every expected failure. `F` needs only `MonadThrow`: any
+  * effect with an error channel works, and `mapK` translates the runner between effects.
   */
 final case class EndpointRunner[F[_]: MonadThrow](
     backend: HttpBackend[F],
@@ -31,9 +30,9 @@ final case class EndpointRunner[F[_]: MonadThrow](
 
   /** Like [[run]], but also returns the raw response.
     *
-    * Some endpoints carry meaning in headers rather than the body: status context returns
-    * `Mastodon-Async-Refresh` while replies are fetched in the background. Rate limiting is
-    * already modelled in [[ApiError]]; this is for the rest.
+    * Some endpoints carry meaning in headers rather than the body: status context returns `Mastodon-Async-Refresh`
+    * while replies are fetched in the background. Rate limiting is already modelled in [[ApiError]]; this is for the
+    * rest.
     */
   def runWithResponse[A](endpoint: Endpoint[A]): F[(A, Response)] =
     if endpoint.authenticated && token.isEmpty then
@@ -46,7 +45,7 @@ final case class EndpointRunner[F[_]: MonadThrow](
       }
       effect.flatMap(response) { value =>
         interpret(endpoint, value) match
-          case Left(error) => effect.raiseError(ApiException(error))
+          case Left(error)   => effect.raiseError(ApiException(error))
           case Right(result) => effect.pure((result, value))
       }
 
@@ -54,7 +53,7 @@ final case class EndpointRunner[F[_]: MonadThrow](
     EndpointRunner(backend.mapK(transform), host, token)
 
   private def build[A](endpoint: Endpoint[A]): Request =
-    val url = s"${host.baseUrl}${endpoint.path}${queryString(endpoint.query)}"
+    val url  = s"${host.baseUrl}${endpoint.path}${queryString(endpoint.query)}"
     val base = Request(
       endpoint.method,
       url,
@@ -62,14 +61,13 @@ final case class EndpointRunner[F[_]: MonadThrow](
       form = endpoint.form,
       multipart = endpoint.multipart
     )
-    if endpoint.authenticated then
-      token.fold(base)(t => base.withHeader("Authorization", s"Bearer ${t.value}"))
+    if endpoint.authenticated then token.fold(base)(t => base.withHeader("Authorization", s"Bearer ${t.value}"))
     else base
 
   private def queryString(params: List[(String, String)]): String =
     params match
       case Nil => ""
-      case _ =>
+      case _   =>
         val encoded = params.map { case (key, value) =>
           s"${encode(key)}=${encode(value)}"
         }

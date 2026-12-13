@@ -4,18 +4,17 @@ import java.time.Instant
 
 /** A status ("toot").
   *
-  * `reblog` is recursive, as in the API; a boost embeds the status it boosts. `quote` is likewise
-  * recursive since the quoted status may itself carry a quote (clients are advised not to render
-  * more than one level). Absent optional fields are `None`; an empty `spoiler_text` is normalised
-  * to `None`, since the wire can carry both `""` and `null` for the same absence.
+  * `reblog` is recursive, as in the API; a boost embeds the status it boosts. `quote` is likewise recursive since the
+  * quoted status may itself carry a quote (clients are advised not to render more than one level). Absent optional
+  * fields are `None`; an empty `spoiler_text` is normalised to `None`, since the wire can carry both `""` and `null`
+  * for the same absence.
   *
-  * The `bookmarked`, `muted`, `pinned` booleans are only meaningful when the request carried a
-  * user token, and default to `false` when the server omits them. `editedAt` is `Some` once a
-  * status has been edited (Mastodon 3.5+). `card`, `language`, `text` and `quote` cover the
-  * 4.4-5.0 surface; `repliesCount`/`quotesCount` default to `0` for servers that predate them.
-  * `poll` is the poll attached to the status, absent when the status has none.
-  * `mediaAttachments` is the status media; `Nil` means the server omitted the key. It is decoded
-  * on every status, including the status `DELETE /api/v1/statuses/:id` returns for delete-and-redraft.
+  * The `bookmarked`, `muted`, `pinned` booleans are only meaningful when the request carried a user token, and default
+  * to `false` when the server omits them. `editedAt` is `Some` once a status has been edited (Mastodon 3.5+). `card`,
+  * `language`, `text` and `quote` cover the 4.4-5.0 surface; `repliesCount`/`quotesCount` default to `0` for servers
+  * that predate them. `poll` is the poll attached to the status, absent when the status has none. `mediaAttachments` is
+  * the status media; `Nil` means the server omitted the key. It is decoded on every status, including the status
+  * `DELETE /api/v1/statuses/:id` returns for delete-and-redraft.
   */
 final case class Status(
     id: Id,

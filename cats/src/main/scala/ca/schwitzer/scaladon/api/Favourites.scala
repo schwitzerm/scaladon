@@ -7,14 +7,14 @@ import ca.schwitzer.scaladon.domain.{Id, Status}
 
 /** The "Favourites" section of the Mastodon API.
   *
-  * `list` returns `F[List[Status]]`; expected failures are raised inside `F` as
-  * `ApiException(ApiError)`. Favourites are private, so the endpoint always carries the user token
-  * (`read:favourites`); an anonymous client raises `ApiError.NotAuthenticated` before sending.
+  * `list` returns `F[List[Status]]`; expected failures are raised inside `F` as `ApiException(ApiError)`. Favourites
+  * are private, so the endpoint always carries the user token (`read:favourites`); an anonymous client raises
+  * `ApiError.NotAuthenticated` before sending.
   *
-  * Favourite ids are not exposed, so cursors are the ids of the favourited statuses the caller
-  * already has: `max_id`/`since_id` bound and `min_id` pages forward, as in the timelines.
-  * `max_id` and `min_id` may be combined (Mastodon 3.3+). `limit` is capped by the server at 40.
-  * The favourite/unfavourite actions themselves live on [[Statuses]].
+  * Favourite ids are not exposed, so cursors are the ids of the favourited statuses the caller already has:
+  * `max_id`/`since_id` bound and `min_id` pages forward, as in the timelines. `max_id` and `min_id` may be combined
+  * (Mastodon 3.3+). `limit` is capped by the server at 40. The favourite/unfavourite actions themselves live on
+  * [[Statuses]].
   */
 trait Favourites[F[_]]:
 
@@ -41,11 +41,10 @@ object Favourites:
   ): Endpoint[List[Status]] =
     Endpoint.get[List[Status]](
       "/api/v1/favourites",
-      query =
-        maxId.toList.map(id => "max_id" -> id.value) ++
-          sinceId.toList.map(id => "since_id" -> id.value) ++
-          minId.toList.map(id => "min_id" -> id.value) ++
-          limit.toList.map(value => "limit" -> value.toString)
+      query = maxId.toList.map(id => "max_id" -> id.value) ++
+        sinceId.toList.map(id => "since_id" -> id.value) ++
+        minId.toList.map(id => "min_id" -> id.value) ++
+        limit.toList.map(value => "limit" -> value.toString)
     )
 
 private final class LiveFavourites[F[_]](runner: EndpointRunner[F]) extends Favourites[F]:

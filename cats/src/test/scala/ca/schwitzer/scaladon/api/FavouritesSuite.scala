@@ -80,7 +80,7 @@ class FavouritesSuite extends CatsEffectSuite:
 
   test("list targets the favourites path with the bearer token and decodes statuses") {
     for
-      pair     <- client(Response(HttpStatus.Ok, statusesJson))
+      pair <- client(Response(HttpStatus.Ok, statusesJson))
       (ref, favourites) = pair
       result   <- favourites.list().attempt
       requests <- ref.get
@@ -94,14 +94,14 @@ class FavouritesSuite extends CatsEffectSuite:
 
   test("list encodes pagination cursors in the documented order") {
     for
-      pair     <- client(Response(HttpStatus.Ok, statusesJson))
+      pair <- client(Response(HttpStatus.Ok, statusesJson))
       (ref, favourites) = pair
-      _        <- favourites.list(
-                    maxId = Some(Id("23716836")),
-                    sinceId = Some(Id("100")),
-                    minId = Some(Id("23716978")),
-                    limit = Some(2)
-                  )
+      _ <- favourites.list(
+        maxId = Some(Id("23716836")),
+        sinceId = Some(Id("100")),
+        minId = Some(Id("23716978")),
+        limit = Some(2)
+      )
       requests <- ref.get
     yield
       assertEquals(
@@ -116,7 +116,7 @@ class FavouritesSuite extends CatsEffectSuite:
 
   test("min_id alone pages forward without the other cursors") {
     for
-      pair     <- client(Response(HttpStatus.Ok, statusesJson))
+      pair <- client(Response(HttpStatus.Ok, statusesJson))
       (ref, favourites) = pair
       _        <- favourites.list(minId = Some(Id("23716978")))
       requests <- ref.get
@@ -128,21 +128,19 @@ class FavouritesSuite extends CatsEffectSuite:
 
   test("an empty favourites list decodes to Nil") {
     for
-      pair     <- client(Response(HttpStatus.Ok, "[]"))
+      pair <- client(Response(HttpStatus.Ok, "[]"))
       favourites = pair._2
-      result   <- favourites.list()
+      result <- favourites.list()
     yield assertEquals(result, Nil)
   }
 
   test("an anonymous client fails without touching the network") {
     for
       callCount <- Ref.of[IO, Int](0)
-      http = HttpBackend.of[IO](_ =>
-               callCount.update(_ + 1).as(Response(HttpStatus.Ok, statusesJson))
-             )
+      http      = HttpBackend.of[IO](_ => callCount.update(_ + 1).as(Response(HttpStatus.Ok, statusesJson)))
       anonymous = Favourites.live[IO](EndpointRunner.anonymous(http, host))
-      result    <- anonymous.list().attempt
-      sent      <- callCount.get
+      result <- anonymous.list().attempt
+      sent   <- callCount.get
     yield
       assertEquals(apiError(result), ApiError.NotAuthenticated("/api/v1/favourites"))
       assertEquals(sent, 0)
@@ -151,9 +149,9 @@ class FavouritesSuite extends CatsEffectSuite:
   test("a 401 from the server is an Http error") {
     val body = """{"error":"The access token is invalid"}"""
     for
-      pair     <- client(Response(HttpStatus.Unauthorized, body))
+      pair <- client(Response(HttpStatus.Unauthorized, body))
       favourites = pair._2
-      result   <- favourites.list().attempt
+      result <- favourites.list().attempt
     yield
       val error = apiError(result)
       assert(error.isUnauthorized, s"expected isUnauthorized, got $error")
@@ -167,9 +165,9 @@ class FavouritesSuite extends CatsEffectSuite:
       Map("Retry-After" -> "5")
     )
     for
-      pair     <- client(response)
+      pair <- client(response)
       favourites = pair._2
-      result   <- favourites.list().attempt
+      result <- favourites.list().attempt
     yield
       val error = apiError(result)
       assertEquals(error, ApiError.RateLimited(Some(5.seconds), Some("Too many requests")))
@@ -178,9 +176,9 @@ class FavouritesSuite extends CatsEffectSuite:
 
   test("a malformed success body becomes a Decode error") {
     for
-      pair     <- client(Response(HttpStatus.Ok, """{"id":"42"}"""))
+      pair <- client(Response(HttpStatus.Ok, """{"id":"42"}"""))
       favourites = pair._2
-      result   <- favourites.list().attempt
+      result <- favourites.list().attempt
     yield
       val error = apiError(result)
       assert(error.isInstanceOf[ApiError.Decode], s"got $error")
@@ -191,7 +189,7 @@ class FavouritesSuite extends CatsEffectSuite:
     val identity = new ~>[IO, IO]:
       def apply[A](fa: IO[A]): IO[A] = fa
     for
-      pair     <- client(Response(HttpStatus.Ok, statusesJson))
+      pair <- client(Response(HttpStatus.Ok, statusesJson))
       (ref, favourites) = pair
       result   <- favourites.mapK(identity).list().attempt
       requests <- ref.get

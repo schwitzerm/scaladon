@@ -7,14 +7,13 @@ import ca.schwitzer.scaladon.domain.{Status, Tag, TrendLink}
 
 /** The "Trends" section of the Mastodon API (v1, 3.5+ paths).
   *
-  * Every method is public: endpoints are constructed with `authenticated = false`, so no token is
-  * attached even when the runner has one, and a server with trends disabled answers `404`. Results
-  * are ordered by an internal trending score, not chronologically or lexically, and the scores are
-  * recalculated periodically.
+  * Every method is public: endpoints are constructed with `authenticated = false`, so no token is attached even when
+  * the runner has one, and a server with trends disabled answers `404`. Results are ordered by an internal trending
+  * score, not chronologically or lexically, and the scores are recalculated periodically.
   *
-  * `limit` and `offset` are both optional and omitted when absent: the server defaults are 10 for
-  * tags and links, 20 for statuses, and its maxima are 20/40/20 respectively. A larger `limit` is
-  * clamped by the server rather than rejected.
+  * `limit` and `offset` are both optional and omitted when absent: the server defaults are 10 for tags and links, 20
+  * for statuses, and its maxima are 20/40/20 respectively. A larger `limit` is clamped by the server rather than
+  * rejected.
   */
 trait Trends[F[_]]:
 

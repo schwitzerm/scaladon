@@ -8,8 +8,8 @@ import ca.schwitzer.scaladon.http.{BearerToken, Host}
 
 /** Convenience constructors that pair the http4s interpreter with the client.
   *
-  * The core `Mastodon` type deliberately does not depend on http4s; this is the one import a user
-  * needs for the bundled transport.
+  * The core `Mastodon` type deliberately does not depend on http4s; this is the one import a user needs for the bundled
+  * transport.
   */
 object MastodonHttp4s:
 

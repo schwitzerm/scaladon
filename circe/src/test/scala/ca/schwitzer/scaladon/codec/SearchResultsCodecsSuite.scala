@@ -9,9 +9,8 @@ import ca.schwitzer.scaladon.domain.SearchResults
 
 class SearchResultsCodecsSuite extends FunSuite:
 
-  /** Trimmed from the documented `Search` entity payload: string ids, a `Z` timestamp, numeric
-    * strings for tag counts, a null `following`, and the 4.6-only `collections` key the decoder
-    * does not model.
+  /** Trimmed from the documented `Search` entity payload: string ids, a `Z` timestamp, numeric strings for tag counts,
+    * a null `following`, and the 4.6-only `collections` key the decoder does not model.
     */
   private val payload: Json = parse(
     """{
@@ -113,9 +112,7 @@ class SearchResultsCodecsSuite extends FunSuite:
   }
 
   test("a category that is absent or null decodes to an empty list") {
-    val results = parse("""{"accounts":[],"statuses":null}""")
-      .toOption
-      .get
+    val results = parse("""{"accounts":[],"statuses":null}""").toOption.get
       .as[SearchResults]
       .toOption
       .get

@@ -41,7 +41,7 @@ class MastodonSuite extends CatsEffectSuite:
 
   test("live sends the token on an authenticated algebra") {
     for
-      pair     <- recording("{}")
+      pair <- recording("{}")
       (ref, client) = pair
       _        <- client.notifications.clear()
       requests <- ref.get
@@ -55,10 +55,10 @@ class MastodonSuite extends CatsEffectSuite:
       def apply[A](fa: IO[A]): IO[A] = fa
 
     for
-      pair  <- recording("[]")
+      pair <- recording("[]")
       (ref, client) = pair
-      once  <- client.mapK(identity).timelines.publicTimeline()
-      twice <- client.mapK(identity).mapK(identity).timelines.publicTimeline()
+      once     <- client.mapK(identity).timelines.publicTimeline()
+      twice    <- client.mapK(identity).mapK(identity).timelines.publicTimeline()
       requests <- ref.get
     yield
       assertEquals(once, twice)
@@ -71,7 +71,7 @@ class MastodonSuite extends CatsEffectSuite:
 
     for
       ref <- Ref.of[IO, List[Request]](Nil)
-      backend = HttpBackend.of[IO](request => ref.update(_ :+ request).as(Response(HttpStatus.Ok, "{}")))
+      backend    = HttpBackend.of[IO](request => ref.update(_ :+ request).as(Response(HttpStatus.Ok, "{}")))
       translated = Mastodon.anonymous(backend, host).mapK(identity)
       result <- translated.accounts.verifyCredentials().attempt
       sent   <- ref.get

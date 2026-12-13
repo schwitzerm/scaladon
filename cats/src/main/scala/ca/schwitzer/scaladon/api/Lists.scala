@@ -8,13 +8,12 @@ import ca.schwitzer.scaladon.http.HttpMethod
 
 /** The "Lists" section: curated lists of followed accounts and their membership.
   *
-  * Every call needs a user token (`read:lists`/`write:lists`); a list owned by someone else answers
-  * `404`, which surfaces as `ApiError.Http` with `isNotFound`. Writes are form-encoded, as the API
-  * documents them, and membership changes send the accounts as repeated `account_ids[]` keys.
-  * Absent options are omitted rather than sent as `null`.
+  * Every call needs a user token (`read:lists`/`write:lists`); a list owned by someone else answers `404`, which
+  * surfaces as `ApiError.Http` with `isNotFound`. Writes are form-encoded, as the API documents them, and membership
+  * changes send the accounts as repeated `account_ids[]` keys. Absent options are omitted rather than sent as `null`.
   *
-  * The type is [[ca.schwitzer.scaladon.domain.MastodonList]] because `List` here would shadow
-  * `scala.List` in signatures such as `F[List[MastodonList]]`.
+  * The type is [[ca.schwitzer.scaladon.domain.MastodonList]] because `List` here would shadow `scala.List` in
+  * signatures such as `F[List[MastodonList]]`.
   */
 trait Lists[F[_]]:
 
@@ -111,11 +110,10 @@ object Lists:
   ): Endpoint[List[Account]] =
     Endpoint.get[List[Account]](
       s"/api/v1/lists/${id.value}/accounts",
-      query =
-        maxId.toList.map(value => "max_id" -> value.value) ++
-          sinceId.toList.map(value => "since_id" -> value.value) ++
-          minId.toList.map(value => "min_id" -> value.value) ++
-          limit.toList.map(value => "limit" -> value.toString)
+      query = maxId.toList.map(value => "max_id" -> value.value) ++
+        sinceId.toList.map(value => "since_id" -> value.value) ++
+        minId.toList.map(value => "min_id" -> value.value) ++
+        limit.toList.map(value => "limit" -> value.toString)
     )
 
   /** `POST /api/v1/lists/{id}/accounts` — repeated `account_ids[]`, empty `{}` response. */

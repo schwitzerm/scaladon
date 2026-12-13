@@ -4,8 +4,7 @@ import java.time.Instant
 
 /** A timeline whose read position can be saved with the markers API.
   *
-  * An enum with a total `fromWire`, like [[Visibility]]: the vocabulary is closed in
-  * API version 12.
+  * An enum with a total `fromWire`, like [[Visibility]]: the vocabulary is closed in API version 12.
   */
 enum MarkerTimeline(val wire: String):
   case Home          extends MarkerTimeline("home")
@@ -19,7 +18,7 @@ object MarkerTimeline:
 
 /** A saved read position in one timeline.
   *
-  * `version` is bumped by the server on every write and can be used to detect a stale client;
-  * a conflicting write answers `409`.
+  * `version` is bumped by the server on every write and can be used to detect a stale client; a conflicting write
+  * answers `409`.
   */
 final case class Marker(lastReadId: Id, version: Int, updatedAt: Instant)

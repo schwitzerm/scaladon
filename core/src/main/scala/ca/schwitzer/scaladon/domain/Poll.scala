@@ -7,8 +7,8 @@ final case class PollOption(title: String, votesCount: Int)
 
 /** A poll attached to a status.
   *
-  * `expiresAt` is absent for a poll that never expires; `votersCount` and `voted` are only present
-  * for an authenticated viewer. `ownVotes` indexes the options the viewer chose.
+  * `expiresAt` is absent for a poll that never expires; `votersCount` and `voted` are only present for an authenticated
+  * viewer. `ownVotes` indexes the options the viewer chose.
   */
 final case class Poll(
     id: Id,

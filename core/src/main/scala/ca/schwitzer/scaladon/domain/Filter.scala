@@ -4,8 +4,8 @@ import java.time.Instant
 
 /** Where a filter group applies.
   *
-  * An enum with a total `fromWire`, like [[Visibility]]: the wire vocabulary is closed
-  * in API version 12, and an unknown value fails decoding rather than leaking a raw string.
+  * An enum with a total `fromWire`, like [[Visibility]]: the wire vocabulary is closed in API version 12, and an
+  * unknown value fails decoding rather than leaking a raw string.
   */
 enum FilterContext(val wire: String):
   case Home          extends FilterContext("home")
@@ -22,10 +22,9 @@ object FilterContext:
 
 /** What the server does with a status that matches a filter group.
   *
-  * The Filter entity documentation says clients should treat an unknown action as `warn`; this
-  * adapter instead fails decoding, because the vocabulary is closed in API version 12 (`blur` was
-  * the last addition, Mastodon 4.4 / API version 5) and a silent downgrade would hide a mismatch
-  * from the caller.
+  * The Filter entity documentation says clients should treat an unknown action as `warn`; this adapter instead fails
+  * decoding, because the vocabulary is closed in API version 12 (`blur` was the last addition, Mastodon 4.4 / API
+  * version 5) and a silent downgrade would hide a mismatch from the caller.
   */
 enum FilterAction(val wire: String):
   case Warn extends FilterAction("warn")
@@ -49,9 +48,9 @@ final case class FilterStatus(id: Id, statusId: Id)
 
 /** A user-defined filter group, matched server-side since Mastodon 4.0.
   *
-  * `keywords` and `statuses` are optional on the wire: they are omitted when the filter is
-  * embedded in a `FilterResult` on a status. Absent therefore decodes to `Nil` rather than failing,
-  * and `expiresAt` is `None` for a filter that never expires.
+  * `keywords` and `statuses` are optional on the wire: they are omitted when the filter is embedded in a `FilterResult`
+  * on a status. Absent therefore decodes to `Nil` rather than failing, and `expiresAt` is `None` for a filter that
+  * never expires.
   */
 final case class Filter(
     id: Id,

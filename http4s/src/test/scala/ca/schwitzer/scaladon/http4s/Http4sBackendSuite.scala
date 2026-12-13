@@ -12,15 +12,7 @@ import org.typelevel.ci.CIString
 
 import ca.schwitzer.scaladon.Mastodon
 import ca.schwitzer.scaladon.domain.{ApiError, ApiException, HttpStatus, Id}
-import ca.schwitzer.scaladon.http.{
-  BearerToken,
-  Host,
-  HttpBackend,
-  HttpMethod,
-  Multipart,
-  MultipartPart,
-  Request
-}
+import ca.schwitzer.scaladon.http.{BearerToken, Host, HttpBackend, HttpMethod, Multipart, MultipartPart, Request}
 
 class Http4sBackendSuite extends CatsEffectSuite:
 
@@ -46,16 +38,16 @@ class Http4sBackendSuite extends CatsEffectSuite:
 
   test("a POST is compiled to an http4s request with JSON body, content type and auth header") {
     for
-      pair     <- recordingBackend(Status.Ok, """{"id":"42"}""")
+      pair <- recordingBackend(Status.Ok, """{"id":"42"}""")
       (ref, http) = pair
       response <- http.run(
-                    Request(
-                      HttpMethod.POST,
-                      "https://code.party/api/v1/statuses",
-                      Map("Authorization" -> "Bearer secret"),
-                      Some(Json.obj("status" -> Json.fromString("hi")))
-                    )
-                  )
+        Request(
+          HttpMethod.POST,
+          "https://code.party/api/v1/statuses",
+          Map("Authorization" -> "Bearer secret"),
+          Some(Json.obj("status" -> Json.fromString("hi")))
+        )
+      )
       seen <- ref.get
     yield
       assertEquals(response.status, HttpStatus.Ok)
@@ -76,10 +68,10 @@ class Http4sBackendSuite extends CatsEffectSuite:
 
   test("a GET without a body is sent with an empty entity and no JSON content type") {
     for
-      pair     <- recordingBackend(Status.Ok, "[]")
+      pair <- recordingBackend(Status.Ok, "[]")
       (ref, http) = pair
-      _        <- http.run(Request(HttpMethod.GET, "https://code.party/api/v1/instance"))
-      seen     <- ref.get
+      _    <- http.run(Request(HttpMethod.GET, "https://code.party/api/v1/instance"))
+      seen <- ref.get
     yield
       val request = seen.head.request
       assertEquals(request.method, org.http4s.Method.GET)
@@ -89,7 +81,7 @@ class Http4sBackendSuite extends CatsEffectSuite:
 
   test("a non-success status and its body are preserved for the API layer") {
     for
-      pair     <- recordingBackend(Status.NotFound, """{"error":"Record not found"}""")
+      pair <- recordingBackend(Status.NotFound, """{"error":"Record not found"}""")
       (_, http) = pair
       response <- http.run(Request(HttpMethod.GET, "https://code.party/api/v1/statuses/1"))
     yield
@@ -99,10 +91,10 @@ class Http4sBackendSuite extends CatsEffectSuite:
 
   test("an unparseable URL fails the effect before reaching the client") {
     for
-      pair     <- recordingBackend(Status.Ok, "{}")
+      pair <- recordingBackend(Status.Ok, "{}")
       (ref, http) = pair
-      result   <- http.run(Request(HttpMethod.GET, "not a url")).attempt
-      seen     <- ref.get
+      result <- http.run(Request(HttpMethod.GET, "not a url")).attempt
+      seen   <- ref.get
     yield
       assert(result.isLeft, s"expected a failure, got $result")
       assertEquals(seen, Nil)
@@ -110,10 +102,10 @@ class Http4sBackendSuite extends CatsEffectSuite:
 
   test("the client runs end to end over the http4s interpreter") {
     for
-      pair     <- recordingBackend(Status.NotFound, """{"error":"Record not found"}""")
+      pair <- recordingBackend(Status.NotFound, """{"error":"Record not found"}""")
       (_, http) = pair
       client    = Mastodon.live(http, Host("code.party"), BearerToken("secret"))
-      result   <- client.statuses.fetch(Id("42")).attempt
+      result <- client.statuses.fetch(Id("42")).attempt
     yield result match
       case Left(ApiException(ApiError.Http(status, message, _))) =>
         assertEquals(status, HttpStatus.NotFound)
@@ -123,11 +115,11 @@ class Http4sBackendSuite extends CatsEffectSuite:
 
   test("rate-limit headers survive the interpreter and become RateLimited") {
     for
-      pair     <- recordingBackend(Status.TooManyRequests, """{"error":"Too many requests"}""", List("Retry-After" -> "5"))
+      pair <- recordingBackend(Status.TooManyRequests, """{"error":"Too many requests"}""", List("Retry-After" -> "5"))
       (_, http) = pair
       response <- http.run(Request(HttpMethod.GET, "https://code.party/api/v1/statuses/1"))
-      client    = Mastodon.live(http, Host("code.party"), BearerToken("secret"))
-      result   <- client.statuses.fetch(Id("1")).attempt
+      client = Mastodon.live(http, Host("code.party"), BearerToken("secret"))
+      result <- client.statuses.fetch(Id("1")).attempt
     yield
       assertEquals(response.header("Retry-After"), Some("5"))
       result match
@@ -139,15 +131,15 @@ class Http4sBackendSuite extends CatsEffectSuite:
 
   test("a form body is sent as application/x-www-form-urlencoded") {
     for
-      pair     <- recordingBackend(Status.Ok, "{}")
+      pair <- recordingBackend(Status.Ok, "{}")
       (ref, http) = pair
       _ <- http.run(
-             Request(
-               HttpMethod.POST,
-               "https://code.party/oauth/token",
-               form = Some(List("grant_type" -> "authorization_code", "scope" -> "read write"))
-             )
-           )
+        Request(
+          HttpMethod.POST,
+          "https://code.party/oauth/token",
+          form = Some(List("grant_type" -> "authorization_code", "scope" -> "read write"))
+        )
+      )
       seen <- ref.get
     yield
       val request = seen.head.request
@@ -170,12 +162,12 @@ class Http4sBackendSuite extends CatsEffectSuite:
       pair <- recordingBackend(Status.Accepted, """{"id":"1"}""")
       (ref, http) = pair
       _ <- http.run(
-             Request(
-               HttpMethod.POST,
-               "https://code.party/api/v2/media",
-               multipart = Some(Multipart(List(file)))
-             )
-           )
+        Request(
+          HttpMethod.POST,
+          "https://code.party/api/v2/media",
+          multipart = Some(Multipart(List(file)))
+        )
+      )
       seen <- ref.get
     yield
       val request = seen.head.request
@@ -217,11 +209,11 @@ class Http4sBackendSuite extends CatsEffectSuite:
         )
       )
     for
-      pair        <- recordingBackend(Status.Accepted, """{"id":"1"}""")
+      pair <- recordingBackend(Status.Accepted, """{"id":"1"}""")
       (ref, http) = pair
-      _           <- upload(http)
-      _           <- upload(http)
-      seen        <- ref.get
+      _    <- upload(http)
+      _    <- upload(http)
+      seen <- ref.get
     yield
       val boundaries = seen.map(
         _.request.contentType.flatMap(_.mediaType.extensions.get("boundary"))
@@ -248,17 +240,17 @@ class Http4sBackendSuite extends CatsEffectSuite:
       "DATA".getBytes(StandardCharsets.UTF_8)
     )
     for
-      pair   <- recordingBackend(Status.Ok, "{}")
+      pair <- recordingBackend(Status.Ok, "{}")
       (ref, http) = pair
       result <- http
-                  .run(
-                    Request(
-                      HttpMethod.POST,
-                      "https://code.party/api/v2/media",
-                      multipart = Some(Multipart(List(hostile)))
-                    )
-                  )
-                  .attempt
+        .run(
+          Request(
+            HttpMethod.POST,
+            "https://code.party/api/v2/media",
+            multipart = Some(Multipart(List(hostile)))
+          )
+        )
+        .attempt
       seen <- ref.get
     yield
       result match
@@ -276,15 +268,15 @@ class Http4sBackendSuite extends CatsEffectSuite:
       "PNGDATA".getBytes(StandardCharsets.UTF_8)
     )
     for
-      pair      <- recordingBackend(Status.Accepted, """{"id":"1"}""")
+      pair <- recordingBackend(Status.Accepted, """{"id":"1"}""")
       (ref, http) = pair
       _ <- http.run(
-             Request(
-               HttpMethod.POST,
-               "https://code.party/api/v2/media",
-               multipart = Some(Multipart(List(file)))
-             )
-           )
+        Request(
+          HttpMethod.POST,
+          "https://code.party/api/v2/media",
+          multipart = Some(Multipart(List(file)))
+        )
+      )
       seen <- ref.get
     yield assert(
       seen.head.body.contains("Content-Type: image/png; charset=utf-8\r\n"),
@@ -295,10 +287,10 @@ class Http4sBackendSuite extends CatsEffectSuite:
   test("PUT, PATCH and DELETE map to their http4s methods") {
     def methodOf(method: HttpMethod): IO[org.http4s.Method] =
       for
-        pair     <- recordingBackend(Status.Ok, "{}")
+        pair <- recordingBackend(Status.Ok, "{}")
         (ref, http) = pair
-        _        <- http.run(Request(method, "https://code.party/x"))
-        seen     <- ref.get
+        _    <- http.run(Request(method, "https://code.party/x"))
+        seen <- ref.get
       yield seen.head.request.method
 
     for
@@ -313,7 +305,7 @@ class Http4sBackendSuite extends CatsEffectSuite:
 
   test("response headers are stored lower-cased and stay case-insensitive") {
     for
-      pair     <- recordingBackend(Status.Ok, "{}", List("X-RateLimit-Remaining" -> "7"))
+      pair <- recordingBackend(Status.Ok, "{}", List("X-RateLimit-Remaining" -> "7"))
       (_, http) = pair
       response <- http.run(Request(HttpMethod.GET, "https://code.party/x"))
     yield

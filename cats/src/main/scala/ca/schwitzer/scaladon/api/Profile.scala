@@ -7,10 +7,9 @@ import ca.schwitzer.scaladon.domain.{Profile as UserProfile}
 
 /** The "Profile" section (Mastodon 4.6+): the current user's editable profile.
   *
-  * `GET` returns the raw source values; `PATCH` replaces them. The update body is
-  * `application/x-www-form-urlencoded` — that is what the API documents, and unlike JSON it lets a
-  * caller clear a field by sending an empty string. Absent options are omitted, never sent as
-  * `null`, and `fields` is indexed with `fields_attributes[:index][name|value]`.
+  * `GET` returns the raw source values; `PATCH` replaces them. The update body is `application/x-www-form-urlencoded` —
+  * that is what the API documents, and unlike JSON it lets a caller clear a field by sending an empty string. Absent
+  * options are omitted, never sent as `null`, and `fields` is indexed with `fields_attributes[:index][name|value]`.
   */
 trait Profile[F[_]]:
   def get: F[UserProfile]
@@ -60,22 +59,25 @@ object Profile:
       attributionDomains: List[String] = Nil,
       fields: List[(String, String)] = Nil
   ): Endpoint[UserProfile] =
-    Endpoint.patchForm[UserProfile]("/api/v1/profile", updateFields(
-      displayName,
-      note,
-      avatarDescription,
-      headerDescription,
-      locked,
-      bot,
-      discoverable,
-      hideCollections,
-      indexable,
-      showMedia,
-      showMediaReplies,
-      showFeatured,
-      attributionDomains,
-      fields
-    ))
+    Endpoint.patchForm[UserProfile](
+      "/api/v1/profile",
+      updateFields(
+        displayName,
+        note,
+        avatarDescription,
+        headerDescription,
+        locked,
+        bot,
+        discoverable,
+        hideCollections,
+        indexable,
+        showMedia,
+        showMediaReplies,
+        showFeatured,
+        attributionDomains,
+        fields
+      )
+    )
 
   private[api] def updateFields(
       displayName: Option[String],

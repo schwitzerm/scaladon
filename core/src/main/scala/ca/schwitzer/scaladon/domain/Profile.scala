@@ -10,10 +10,10 @@ final case class ProfileField(name: String, value: String, verifiedAt: Option[In
 
 /** The current user's editable profile (`GET`/`PATCH /api/v1/profile`, Mastodon 4.6+).
   *
-  * This is the source-of-truth view for editing: `note` and `fields` are plain text, `avatar` and
-  * `header` are nullable (unset rather than "missing" placeholders), and the profile-visibility
-  * flags say which tabs the profile shows. `formattedNote`/`formattedFields` hold the rendered HTML
-  * when the server includes it; absent means the caller should render from the raw values.
+  * This is the source-of-truth view for editing: `note` and `fields` are plain text, `avatar` and `header` are nullable
+  * (unset rather than "missing" placeholders), and the profile-visibility flags say which tabs the profile shows.
+  * `formattedNote`/`formattedFields` hold the rendered HTML when the server includes it; absent means the caller should
+  * render from the raw values.
   */
 final case class Profile(
     id: Id,

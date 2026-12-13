@@ -7,20 +7,20 @@ import ca.schwitzer.scaladon.domain.{Id, Marker, MarkerTimeline}
 
 /** The "Markers" section of the Mastodon API.
   *
-  * A marker is the last read position in a timeline, saved so the client can resume where the user
-  * left off. Both calls answer with a hash keyed by timeline (`home`, `notifications`), modelled as
-  * a typed map; an unknown timeline key fails decoding.
+  * A marker is the last read position in a timeline, saved so the client can resume where the user left off. Both calls
+  * answer with a hash keyed by timeline (`home`, `notifications`), modelled as a typed map; an unknown timeline key
+  * fails decoding.
   *
-  * `F` is the effect; expected failures are raised as `ApiException(ApiError)`. A stale write
-  * answers `409`, surfacing as `ApiError.Http(HttpStatus(409), …)`.
+  * `F` is the effect; expected failures are raised as `ApiException(ApiError)`. A stale write answers `409`, surfacing
+  * as `ApiError.Http(HttpStatus(409), …)`.
   */
 trait Markers[F[_]]:
 
   /** `GET /api/v1/markers`; with no timeline requested the server returns an empty object. */
   def get(timelines: List[MarkerTimeline] = Nil): F[Map[MarkerTimeline, Marker]]
 
-  /** `POST /api/v1/markers` (form); each supplied position is sent as
-    * `<timeline>[last_read_id]`, and an absent one is omitted.
+  /** `POST /api/v1/markers` (form); each supplied position is sent as `<timeline>[last_read_id]`, and an absent one is
+    * omitted.
     */
   def save(
       home: Option[Id] = None,

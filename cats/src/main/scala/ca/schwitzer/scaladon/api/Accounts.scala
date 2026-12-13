@@ -9,12 +9,12 @@ import ca.schwitzer.scaladon.domain.{Account, CredentialAccount, Id, Relationshi
 
 /** The "Accounts" section of the Mastodon API, as an algebra of values.
   *
-  * `fetch`, `statuses`, `followers`, `following` and the follow/block/mute actions are public or
-  * user-token endpoints exactly as documented; the runnable endpoints therefore mark the public
-  * ones `authenticated = false` so no token leaks onto a request that does not need it.
+  * `fetch`, `statuses`, `followers`, `following` and the follow/block/mute actions are public or user-token endpoints
+  * exactly as documented; the runnable endpoints therefore mark the public ones `authenticated = false` so no token
+  * leaks onto a request that does not need it.
   *
-  * `verifyCredentials` exposes the Mastodon 5.0 `allow_nonfunctional` query parameter: it is only
-  * sent when `true`, so the default request is byte-for-byte the pre-5.0 call.
+  * `verifyCredentials` exposes the Mastodon 5.0 `allow_nonfunctional` query parameter: it is only sent when `true`, so
+  * the default request is byte-for-byte the pre-5.0 call.
   */
 trait Accounts[F[_]]:
   def verifyCredentials(allowNonfunctional: Boolean = false): F[CredentialAccount]

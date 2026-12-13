@@ -4,9 +4,9 @@ import java.time.Instant
 
 /** The generic reason a [[Report]] was filed, as of API v12 (Mastodon 4.2 added `legal`).
   *
-  * An enum with a total `fromWire`, matching [[Visibility]]: the API documents a closed
-  * set, so an unknown value fails decoding instead of leaking an untyped string. The wire strings
-  * are also what `POST /api/v1/reports` expects back, which is why this type carries `wire`.
+  * An enum with a total `fromWire`, matching [[Visibility]]: the API documents a closed set, so an unknown value fails
+  * decoding instead of leaking an untyped string. The wire strings are also what `POST /api/v1/reports` expects back,
+  * which is why this type carries `wire`.
   */
 enum ReportCategory(val wire: String):
   case Spam      extends ReportCategory("spam")
@@ -22,11 +22,10 @@ object ReportCategory:
 
 /** A report filed against an account and, optionally, some of its statuses.
   *
-  * The three id arrays are nullable on the wire (`rule_ids` is even `null` in the documented
-  * example); the codec normalises a missing or `null` array to `Nil`, the same way [[Tag.history]]
-  * is normalised. `comment` is a plain string on the wire and an empty one is normalised to
-  * `None`. `actionTakenAt` is set only once a moderator has acted, and `forwarded` records whether
-  * the report reached a remote instance's moderators.
+  * The three id arrays are nullable on the wire (`rule_ids` is even `null` in the documented example); the codec
+  * normalises a missing or `null` array to `Nil`, the same way [[Tag.history]] is normalised. `comment` is a plain
+  * string on the wire and an empty one is normalised to `None`. `actionTakenAt` is set only once a moderator has acted,
+  * and `forwarded` records whether the report reached a remote instance's moderators.
   */
 final case class Report(
     id: Id,

@@ -8,7 +8,7 @@ import ca.schwitzer.scaladon.http.{BearerToken, Host, HttpBackend, HttpMethod, R
 
 class InstancesSuite extends CatsEffectSuite:
 
-  private val host = Host("code.party")
+  private val host  = Host("code.party")
   private val token = BearerToken("secret")
 
   private val instanceJson: String =
@@ -97,7 +97,7 @@ class InstancesSuite extends CatsEffectSuite:
 
   test("v2 decodes the API version gate and the server limits") {
     for
-      pair     <- recording(Response(HttpStatus.Ok, instanceJson))
+      pair <- recording(Response(HttpStatus.Ok, instanceJson))
       (ref, instances) = pair
       instance <- instances.v2
       requests <- ref.get
@@ -120,13 +120,12 @@ class InstancesSuite extends CatsEffectSuite:
   test("an unknown timeline access value is a decode failure, never a default") {
     val bogus = instanceJson.replace("\"public\"", "\"bogus\"")
     for
-      pair     <- recording(Response(HttpStatus.Ok, bogus))
+      pair <- recording(Response(HttpStatus.Ok, bogus))
       (_, instances) = pair
-      result   <- instances.v2.attempt
-    yield
-      apiError(result) match
-        case ApiError.Decode(_) => ()
-        case other              => fail(s"expected Decode, got $other")
+      result <- instances.v2.attempt
+    yield apiError(result) match
+      case ApiError.Decode(_) => ()
+      case other              => fail(s"expected Decode, got $other")
   }
 
   test("runWithResponse keeps raw headers for AsyncRefresh") {
@@ -137,7 +136,7 @@ class InstancesSuite extends CatsEffectSuite:
     )
     for
       ref <- Ref.of[IO, List[Request]](Nil)
-      http = HttpBackend.of[IO](request => ref.update(_ :+ request).as(response))
+      http   = HttpBackend.of[IO](request => ref.update(_ :+ request).as(response))
       runner = EndpointRunner(http, host, Some(token))
       pair <- runner.runWithResponse(Instances.v2Endpoint)
     yield
@@ -149,7 +148,7 @@ class InstancesSuite extends CatsEffectSuite:
     val identity = new cats.~>[IO, IO]:
       def apply[A](fa: IO[A]): IO[A] = fa
     for
-      pair     <- recording(Response(HttpStatus.Ok, instanceJson))
+      pair <- recording(Response(HttpStatus.Ok, instanceJson))
       (ref, instances) = pair
       instance <- instances.mapK(identity).v2
       requests <- ref.get

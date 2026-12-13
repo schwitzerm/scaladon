@@ -2,16 +2,16 @@ package ca.schwitzer.scaladon.domain
 
 /** Why the server suggested an account to follow (Mastodon 4.3+, API version 9).
   *
-  * The older scalar `source` field is deprecated on the wire and is deliberately not modelled:
-  * the adapter targets the latest API only, and `sources` is the field the current serializer
-  * always emits. Unknown values fail decoding rather than leaking an unhandled string.
+  * The older scalar `source` field is deprecated on the wire and is deliberately not modelled: the adapter targets the
+  * latest API only, and `sources` is the field the current serializer always emits. Unknown values fail decoding rather
+  * than leaking an unhandled string.
   */
 enum SuggestionSource(val wire: String):
-  case Featured                 extends SuggestionSource("featured")
-  case MostFollowed             extends SuggestionSource("most_followed")
-  case MostInteractions         extends SuggestionSource("most_interactions")
+  case Featured                  extends SuggestionSource("featured")
+  case MostFollowed              extends SuggestionSource("most_followed")
+  case MostInteractions          extends SuggestionSource("most_interactions")
   case SimilarToRecentlyFollowed extends SuggestionSource("similar_to_recently_followed")
-  case FriendsOfFriends         extends SuggestionSource("friends_of_friends")
+  case FriendsOfFriends          extends SuggestionSource("friends_of_friends")
 
 object SuggestionSource:
   def all: List[SuggestionSource] = values.toList
@@ -21,7 +21,7 @@ object SuggestionSource:
 
 /** One entry of `GET /api/v2/suggestions`: an account and every reason it was suggested.
   *
-  * `sources` is a list because the server can name several reasons for the same account; the
-  * deprecated scalar `source` is ignored.
+  * `sources` is a list because the server can name several reasons for the same account; the deprecated scalar `source`
+  * is ignored.
   */
 final case class Suggestion(sources: List[SuggestionSource], account: Account)

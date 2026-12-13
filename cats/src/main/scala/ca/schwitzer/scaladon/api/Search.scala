@@ -7,29 +7,27 @@ import ca.schwitzer.scaladon.domain.{SearchResults, SearchType}
 
 /** The "Search" section of the Mastodon API.
   *
-  * `search` returns `F[SearchResults]`; expected failures are raised inside `F` as
-  * `ApiException(ApiError)`, so `attemptApi` is the way to get a value instead.
+  * `search` returns `F[SearchResults]`; expected failures are raised inside `F` as `ApiException(ApiError)`, so
+  * `attemptApi` is the way to get a value instead.
   *
-  * Access is decided by the request, not by the endpoint: a plain search is public, but `resolve`,
-  * `offset` and `following` are only meaningful for an authenticated caller (Mastodon 4.0+). The
-  * endpoint therefore carries a token exactly when one of those flags is set — an anonymous client
-  * asking for `resolve`, `offset` or `following` gets `ApiError.NotAuthenticated` before any request
-  * is sent, while a plain query works anonymously and with a token. This is the one shape the
-  * boolean `Endpoint.authenticated` can express; a server that changes the rule would need the
+  * Access is decided by the request, not by the endpoint: a plain search is public, but `resolve`, `offset` and
+  * `following` are only meaningful for an authenticated caller (Mastodon 4.0+). The endpoint therefore carries a token
+  * exactly when one of those flags is set — an anonymous client asking for `resolve`, `offset` or `following` gets
+  * `ApiError.NotAuthenticated` before any request is sent, while a plain query works anonymously and with a token. This
+  * is the one shape the boolean `Endpoint.authenticated` can express; a server that changes the rule would need the
   * optional token contract.
   *
-  * Full-text status search needs both an ElasticSearch backend and a token; accounts and hashtags
-  * are searchable regardless. An empty category is not proof that nothing matches.
+  * Full-text status search needs both an ElasticSearch backend and a token; accounts and hashtags are searchable
+  * regardless. An empty category is not proof that nothing matches.
   */
 trait Search[F[_]]:
 
   /** `GET /api/v2/search` — public without `resolve`/`offset`, `read:search` with them.
     *
-    * `q` is required. `kind` restricts the categories the server searches and is also what makes
-    * `offset` meaningful: without a `type`, the server ignores `offset`. `following` keeps only
-    * accounts the authenticated user follows. `limit` is per category and capped by the server at
-    * 40. Cursors (`max_id`/`min_id`) are not ported because `offset` is the documented pagination
-    * for this endpoint.
+    * `q` is required. `kind` restricts the categories the server searches and is also what makes `offset` meaningful:
+    * without a `type`, the server ignores `offset`. `following` keeps only accounts the authenticated user follows.
+    * `limit` is per category and capped by the server at
+    *   40. Cursors (`max_id`/`min_id`) are not ported because `offset` is the documented pagination for this endpoint.
     */
   def search(
       q: String,
@@ -58,13 +56,12 @@ object Search:
   ): Endpoint[SearchResults] =
     Endpoint.get[SearchResults](
       "/api/v2/search",
-      query =
-        List("q" -> q) ++
-          kind.toList.map(value => "type" -> value.wire) ++
-          flag("resolve", resolve) ++
-          flag("following", following) ++
-          offset.toList.map(value => "offset" -> value.toString) ++
-          limit.toList.map(value => "limit" -> value.toString),
+      query = List("q" -> q) ++
+        kind.toList.map(value => "type" -> value.wire) ++
+        flag("resolve", resolve) ++
+        flag("following", following) ++
+        offset.toList.map(value => "offset" -> value.toString) ++
+        limit.toList.map(value => "limit" -> value.toString),
       authenticated = resolve || offset.isDefined || following
     )
 

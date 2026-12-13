@@ -12,10 +12,9 @@ import ca.schwitzer.scaladon.http.{Host, HttpMethod}
 
 /** The OAuth surface of a Mastodon server, as an algebra of values.
   *
-  * This follows the current flows only: authorization code (with optional PKCE) and client
-  * credentials. The password grant was removed and is not modelled. Discovery comes from
-  * [[metadata]] rather than from guessing by instance version, and [[userinfo]] returns the OIDC
-  * claims the server exposes to tokens with the `profile` scope.
+  * This follows the current flows only: authorization code (with optional PKCE) and client credentials. The password
+  * grant was removed and is not modelled. Discovery comes from [[metadata]] rather than from guessing by instance
+  * version, and [[userinfo]] returns the OIDC claims the server exposes to tokens with the `profile` scope.
   *
   * `F` is the effect; failures are raised as `ApiException(ApiError)` like every other algebra.
   */
@@ -24,11 +23,11 @@ trait OAuth[F[_]]:
   /** `GET /.well-known/oauth-authorization-server` — public, no token. */
   def metadata: F[OAuthServerMetadata]
 
-  /** `POST /oauth/token` — exchanges an authorization code (optionally with PKCE) or obtains an
-    * app-only token with `client_credentials`. The client credentials travel in the form body.
+  /** `POST /oauth/token` — exchanges an authorization code (optionally with PKCE) or obtains an app-only token with
+    * `client_credentials`. The client credentials travel in the form body.
     *
-    * `code` and `redirectUri` are required for `authorization_code`; `scope` is meaningful for
-    * `client_credentials`. Absent options are omitted from the form, never sent empty.
+    * `code` and `redirectUri` are required for `authorization_code`; `scope` is meaningful for `client_credentials`.
+    * Absent options are omitted from the form, never sent empty.
     */
   def token(
       grantType: OAuthGrantType,
@@ -40,8 +39,8 @@ trait OAuth[F[_]]:
       codeVerifier: Option[String] = None
   ): F[OAuthToken]
 
-  /** `POST /oauth/revoke` — revokes a token the client owns. Public endpoint: the client
-    * credentials and the token are form fields, and no bearer header is sent.
+  /** `POST /oauth/revoke` — revokes a token the client owns. Public endpoint: the client credentials and the token are
+    * form fields, and no bearer header is sent.
     */
   def revoke(token: String, clientId: String, clientSecret: String): F[Unit]
 
@@ -93,10 +92,10 @@ object OAuth:
 
   /** Builds the browser URL for `GET /oauth/authorize`.
     *
-    * `response_type` is always `code`; scopes are space-separated; `state` is passed through
-    * unchanged; a `codeChallenge` also sets `code_challenge_method=S256` (the only method Mastodon
-    * supports). `promptCreate` adds `prompt=create`, the Mastodon 5.0 sign-up flow that replaced
-    * `POST /api/v1/accounts`. Empty options are omitted rather than sent as blank parameters.
+    * `response_type` is always `code`; scopes are space-separated; `state` is passed through unchanged; a
+    * `codeChallenge` also sets `code_challenge_method=S256` (the only method Mastodon supports). `promptCreate` adds
+    * `prompt=create`, the Mastodon 5.0 sign-up flow that replaced `POST /api/v1/accounts`. Empty options are omitted
+    * rather than sent as blank parameters.
     */
   def authorizeUrl(
       host: Host,
@@ -117,10 +116,10 @@ object OAuth:
         case Nil     => Nil
         case granted => List("scope" -> granted.mkString(" "))
     val stateParam = optionalParam("state", state)
-    val pkce = optionalParam("code_challenge", codeChallenge)
-    val method = pkce.map(_ => "code_challenge_method" -> "S256")
-    val prompt = if promptCreate then List("prompt" -> "create") else Nil
-    val query = (required ++ optional ++ stateParam ++ pkce ++ method ++ prompt)
+    val pkce       = optionalParam("code_challenge", codeChallenge)
+    val method     = pkce.map(_ => "code_challenge_method" -> "S256")
+    val prompt     = if promptCreate then List("prompt" -> "create") else Nil
+    val query      = (required ++ optional ++ stateParam ++ pkce ++ method ++ prompt)
       .map { case (key, value) => s"${encode(key)}=${encode(value)}" }
       .mkString("&")
     s"${host.baseUrl}/oauth/authorize?$query"

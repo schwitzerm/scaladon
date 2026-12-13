@@ -11,7 +11,7 @@ import ca.schwitzer.scaladon.http.{BearerToken, Host, HttpBackend, HttpMethod, R
 
 class PollsSuite extends CatsEffectSuite:
 
-  private val host = Host("code.party")
+  private val host  = Host("code.party")
   private val token = BearerToken("secret")
 
   private val pollJson: String =
@@ -45,10 +45,10 @@ class PollsSuite extends CatsEffectSuite:
 
   test("get targets the poll path without a token and decodes the poll") {
     for
-      pair      <- recording(Response(HttpStatus.Ok, pollJson))
+      pair <- recording(Response(HttpStatus.Ok, pollJson))
       (ref, api) = pair
-      poll      <- api.get(Id("34830"))
-      requests  <- ref.get
+      poll     <- api.get(Id("34830"))
+      requests <- ref.get
     yield
       assertEquals(poll.id.value, "34830")
       assertEquals(poll.multiple, true)
@@ -63,10 +63,10 @@ class PollsSuite extends CatsEffectSuite:
 
   test("vote posts each choice as a repeated choices[] form field") {
     for
-      pair      <- recording(Response(HttpStatus.Ok, pollJson))
+      pair <- recording(Response(HttpStatus.Ok, pollJson))
       (ref, api) = pair
-      poll      <- api.vote(Id("34830"), List(0, 2))
-      requests  <- ref.get
+      poll     <- api.vote(Id("34830"), List(0, 2))
+      requests <- ref.get
     yield
       assertEquals(poll.ownVotes, Some(List(0, 2)))
       val request = requests.head
@@ -80,25 +80,24 @@ class PollsSuite extends CatsEffectSuite:
   test("a 422 for an already-voted poll raises a structured Http error") {
     val body = """{"error":"Validation failed: You have already voted on this poll"}"""
     for
-      pair    <- recording(Response(HttpStatus(422), body))
+      pair <- recording(Response(HttpStatus(422), body))
       (_, api) = pair
-      result  <- api.vote(Id("34830"), List(0)).attempt
-    yield
-      assertEquals(
-        apiError(result),
-        ApiError.Http(
-          HttpStatus(422),
-          Some("Validation failed: You have already voted on this poll"),
-          body
-        )
+      result <- api.vote(Id("34830"), List(0)).attempt
+    yield assertEquals(
+      apiError(result),
+      ApiError.Http(
+        HttpStatus(422),
+        Some("Validation failed: You have already voted on this poll"),
+        body
       )
+    )
   }
 
   test("a 404 raises a structured, non-retryable Http error") {
     for
-      pair    <- recording(Response(HttpStatus.NotFound, """{"error":"Record not found"}"""))
+      pair <- recording(Response(HttpStatus.NotFound, """{"error":"Record not found"}"""))
       (_, api) = pair
-      result  <- api.get(Id("42")).attempt
+      result <- api.get(Id("42")).attempt
     yield
       val error = apiError(result)
       assert(error.isNotFound, s"expected isNotFound, got $error")
@@ -107,18 +106,16 @@ class PollsSuite extends CatsEffectSuite:
 
   test("malformed poll json becomes a Decode error") {
     for
-      pair    <- recording(Response(HttpStatus.Ok, """{"id":"34830"}"""))
+      pair <- recording(Response(HttpStatus.Ok, """{"id":"34830"}"""))
       (_, api) = pair
-      result  <- api.get(Id("34830")).attempt
+      result <- api.get(Id("34830")).attempt
     yield assert(apiError(result).isInstanceOf[ApiError.Decode], s"got ${apiError(result)}")
   }
 
   test("an anonymous client cannot vote and does not touch the network") {
     for
       calls <- Ref.of[IO, Int](0)
-      backend = HttpBackend.of[IO](_ =>
-                  calls.update(_ + 1).as(Response(HttpStatus.Ok, pollJson))
-                )
+      backend = HttpBackend.of[IO](_ => calls.update(_ + 1).as(Response(HttpStatus.Ok, pollJson)))
       api    <- IO.pure(Polls.live[IO](EndpointRunner.anonymous(backend, host)))
       result <- api.vote(Id("34830"), List(0)).attempt
       sent   <- calls.get
@@ -130,28 +127,27 @@ class PollsSuite extends CatsEffectSuite:
   test("a 429 becomes RateLimited with Retry-After") {
     for
       pair <- recording(
-                Response(
-                  HttpStatus(429),
-                  """{"error":"Too many requests"}""",
-                  Map("Retry-After" -> "5")
-                )
-              )
-      (_, api) = pair
-      result   <- api.vote(Id("34830"), List(0)).attempt
-    yield
-      assertEquals(
-        apiError(result),
-        ApiError.RateLimited(Some(5.seconds), Some("Too many requests"))
+        Response(
+          HttpStatus(429),
+          """{"error":"Too many requests"}""",
+          Map("Retry-After" -> "5")
+        )
       )
+      (_, api) = pair
+      result <- api.vote(Id("34830"), List(0)).attempt
+    yield assertEquals(
+      apiError(result),
+      ApiError.RateLimited(Some(5.seconds), Some("Too many requests"))
+    )
   }
 
   test("mapK identity keeps the algebra's behaviour") {
     val identity = new ~>[IO, IO]:
       def apply[A](fa: IO[A]): IO[A] = fa
     for
-      pair       <- recording(Response(HttpStatus.Ok, pollJson))
-      (_, api)    = pair
-      translated  = api.mapK(identity)
-      result     <- translated.vote(Id("34830"), List(0, 2)).attempt
+      pair <- recording(Response(HttpStatus.Ok, pollJson))
+      (_, api)   = pair
+      translated = api.mapK(identity)
+      result <- translated.vote(Id("34830"), List(0, 2)).attempt
     yield assertEquals(result.map(_.id.value), Right("34830"))
   }

@@ -24,7 +24,7 @@ class EndpointRunnerSuite extends CatsEffectSuite:
 
   test("an empty 200 body satisfies a unit endpoint") {
     for
-      pair     <- recording(Response(HttpStatus.Ok, ""))
+      pair <- recording(Response(HttpStatus.Ok, ""))
       (ref, runner) = pair
       _        <- runner.run(Endpoint.unit(HttpMethod.DELETE, "/api/v1/thing/1"))
       requests <- ref.get
@@ -35,17 +35,17 @@ class EndpointRunnerSuite extends CatsEffectSuite:
 
   test("a 204 No Content satisfies a unit endpoint") {
     for
-      pair     <- recording(Response(HttpStatus(204), ""))
+      pair <- recording(Response(HttpStatus(204), ""))
       (_, runner) = pair
-      result   <- runner.run(Endpoint.unit(HttpMethod.DELETE, "/api/v1/thing/1")).attempt
+      result <- runner.run(Endpoint.unit(HttpMethod.DELETE, "/api/v1/thing/1")).attempt
     yield assertEquals(result, Right(()))
   }
 
   test("an empty success body is still a Decode failure for a typed endpoint") {
     for
-      pair     <- recording(Response(HttpStatus.Ok, ""))
+      pair <- recording(Response(HttpStatus.Ok, ""))
       (_, runner) = pair
-      result   <- runner.run(Endpoint.get[String]("/api/v1/thing", authenticated = false)).attempt
+      result <- runner.run(Endpoint.get[String]("/api/v1/thing", authenticated = false)).attempt
     yield apiError(result) match
       case ApiError.Decode(_) => ()
       case other              => fail(s"expected Decode, got $other")
@@ -53,9 +53,9 @@ class EndpointRunnerSuite extends CatsEffectSuite:
 
   test("a non-JSON error body keeps the raw body and has no detail") {
     for
-      pair     <- recording(Response(HttpStatus(500), "<html>oops</html>"))
+      pair <- recording(Response(HttpStatus(500), "<html>oops</html>"))
       (_, runner) = pair
-      result   <- runner.run(Endpoint.get[String]("/api/v1/thing", authenticated = false)).attempt
+      result <- runner.run(Endpoint.get[String]("/api/v1/thing", authenticated = false)).attempt
     yield
       val error = apiError(result)
       assertEquals(error, ApiError.Http(HttpStatus(500), None, "<html>oops</html>"))
@@ -64,26 +64,24 @@ class EndpointRunnerSuite extends CatsEffectSuite:
 
   test("a 429 without Retry-After is still RateLimited") {
     for
-      pair     <- recording(Response(HttpStatus(429), """{"error":"slow down"}"""))
+      pair <- recording(Response(HttpStatus(429), """{"error":"slow down"}"""))
       (_, runner) = pair
-      result   <- runner.run(Endpoint.get[String]("/api/v1/thing", authenticated = false)).attempt
-    yield
-      assertEquals(apiError(result), ApiError.RateLimited(None, Some("slow down")))
+      result <- runner.run(Endpoint.get[String]("/api/v1/thing", authenticated = false)).attempt
+    yield assertEquals(apiError(result), ApiError.RateLimited(None, Some("slow down")))
   }
 
   test("an HTTP-date Retry-After is ignored, not mis-parsed as seconds") {
     for
       pair <- recording(
-                Response(
-                  HttpStatus(429),
-                  """{"error":"slow down"}""",
-                  Map("Retry-After" -> "Wed, 21 Oct 2026 07:28:00 GMT")
-                )
-              )
+        Response(
+          HttpStatus(429),
+          """{"error":"slow down"}""",
+          Map("Retry-After" -> "Wed, 21 Oct 2026 07:28:00 GMT")
+        )
+      )
       (_, runner) = pair
       result <- runner.run(Endpoint.get[String]("/api/v1/thing", authenticated = false)).attempt
-    yield
-      assertEquals(apiError(result), ApiError.RateLimited(None, Some("slow down")))
+    yield assertEquals(apiError(result), ApiError.RateLimited(None, Some("slow down")))
   }
 
   test("query values are encoded and repeated keys keep their order") {
@@ -93,7 +91,7 @@ class EndpointRunnerSuite extends CatsEffectSuite:
       authenticated = false
     )
     for
-      pair     <- recording(Response(HttpStatus.Ok, "\"ok\""))
+      pair <- recording(Response(HttpStatus.Ok, "\"ok\""))
       (ref, runner) = pair
       result   <- runner.run(endpoint)
       requests <- ref.get
@@ -107,7 +105,7 @@ class EndpointRunnerSuite extends CatsEffectSuite:
 
   test("a public endpoint never carries a token, even when one is configured") {
     for
-      pair     <- recording(Response(HttpStatus.Ok, "\"ok\""))
+      pair <- recording(Response(HttpStatus.Ok, "\"ok\""))
       (ref, runner) = pair
       _        <- runner.run(Endpoint.get[String]("/api/v1/thing", authenticated = false))
       requests <- ref.get
@@ -116,7 +114,7 @@ class EndpointRunnerSuite extends CatsEffectSuite:
 
   test("an authenticated endpoint carries the bearer token") {
     for
-      pair     <- recording(Response(HttpStatus.Ok, "\"ok\""))
+      pair <- recording(Response(HttpStatus.Ok, "\"ok\""))
       (ref, runner) = pair
       _        <- runner.run(Endpoint.get[String]("/api/v1/thing"))
       requests <- ref.get
@@ -127,7 +125,7 @@ class EndpointRunnerSuite extends CatsEffectSuite:
     for
       ref <- Ref.of[IO, List[Request]](Nil)
       backend = HttpBackend.of[IO](request => ref.update(_ :+ request).as(Response(HttpStatus.Ok, "{}")))
-      runner = EndpointRunner.anonymous(backend, host)
+      runner  = EndpointRunner.anonymous(backend, host)
       result <- runner.run(Endpoint.get[String]("/api/v1/thing")).attempt
       sent   <- ref.get
     yield
@@ -140,12 +138,12 @@ class EndpointRunnerSuite extends CatsEffectSuite:
     for
       pair1 <- recording(Response(HttpStatus.Ok, "\"ok\""))
       (ref1, runner1) = pair1
-      _ <- runner1.run(Endpoint.post[String]("/api/v1/thing", jsonBody))
+      _            <- runner1.run(Endpoint.post[String]("/api/v1/thing", jsonBody))
       jsonRequests <- ref1.get
 
       pair2 <- recording(Response(HttpStatus.Ok, "\"ok\""))
       (ref2, runner2) = pair2
-      _ <- runner2.run(Endpoint.postForm[String]("/api/v1/thing", List("a" -> "b")))
+      _            <- runner2.run(Endpoint.postForm[String]("/api/v1/thing", List("a" -> "b")))
       formRequests <- ref2.get
     yield
       assertEquals(jsonRequests.head.body, Some(jsonBody))
@@ -157,9 +155,9 @@ class EndpointRunnerSuite extends CatsEffectSuite:
   test("runWithResponse exposes headers without changing the decoded value") {
     val response = Response(HttpStatus.Ok, "\"ok\"", Map("X-Thing" -> "yes"))
     for
-      pair     <- recording(response)
+      pair <- recording(response)
       (_, runner) = pair
-      value    <- runner.runWithResponse(Endpoint.get[String]("/api/v1/thing", authenticated = false))
+      value <- runner.runWithResponse(Endpoint.get[String]("/api/v1/thing", authenticated = false))
     yield
       assertEquals(value._1, "ok")
       assertEquals(value._2.header("x-thing"), Some("yes"))

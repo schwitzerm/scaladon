@@ -7,8 +7,8 @@ import ca.schwitzer.scaladon.domain.{Account, Id}
 
 /** The "Blocks" section: the authenticated list of accounts the user has blocked.
   *
-  * Blocking and unblocking an individual account live on [[Accounts]] (`accounts/:id/block`);
-  * this namespace only exposes the paginated view, which is why the algebra is a single method.
+  * Blocking and unblocking an individual account live on [[Accounts]] (`accounts/:id/block`); this namespace only
+  * exposes the paginated view, which is why the algebra is a single method.
   */
 trait Blocks[F[_]]:
 

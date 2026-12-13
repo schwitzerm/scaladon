@@ -244,7 +244,7 @@ class StatusesCodecsSuite extends FunSuite:
   }
 
   test("context decodes ancestors and descendants") {
-    val json = s"""{"ancestors":[$quotedStatusJson],"descendants":[$quotedStatusJson]}"""
+    val json    = s"""{"ancestors":[$quotedStatusJson],"descendants":[$quotedStatusJson]}"""
     val context = decode[Context](json).toOption.get
     assertEquals(context.ancestors.map(_.id.value), List("99"))
     assertEquals(context.descendants.map(_.id.value), List("99"))
@@ -320,7 +320,7 @@ class StatusesCodecsSuite extends FunSuite:
         |  "emojis": []
         |}""".stripMargin
     val status = decode[Status](statusWithPoll(pollJson)).toOption.get
-    val poll = status.poll.getOrElse(fail("expected an attached poll"))
+    val poll   = status.poll.getOrElse(fail("expected an attached poll"))
     assertEquals(poll.id.value, "34830")
     assertEquals(poll.expiresAt, Some(Instant.parse("2026-11-30T12:00:00.000Z")))
     assertEquals(poll.multiple, true)

@@ -7,9 +7,9 @@ import ca.schwitzer.scaladon.domain.{Account, Id, Relationship}
 
 /** The "Follow requests" section: pending requests on a locked account, and their decisions.
   *
-  * `authorize` and `reject` carry no body, so they are empty `POST`s; the server answers with the
-  * updated [[Relationship]], not with `{}`. A request for an account with no pending request is a
-  * `404` and surfaces as [[ca.schwitzer.scaladon.domain.ApiError.Http]].
+  * `authorize` and `reject` carry no body, so they are empty `POST`s; the server answers with the updated
+  * [[Relationship]], not with `{}`. A request for an account with no pending request is a `404` and surfaces as
+  * [[ca.schwitzer.scaladon.domain.ApiError.Http]].
   */
 trait FollowRequests[F[_]]:
 

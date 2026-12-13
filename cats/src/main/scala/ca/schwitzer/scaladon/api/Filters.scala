@@ -3,21 +3,14 @@ package ca.schwitzer.scaladon.api
 import cats.{MonadThrow, ~>}
 
 import ca.schwitzer.scaladon.codec.Codecs.given
-import ca.schwitzer.scaladon.domain.{
-  Filter,
-  FilterAction,
-  FilterContext,
-  FilterKeyword,
-  FilterStatus,
-  Id
-}
+import ca.schwitzer.scaladon.domain.{Filter, FilterAction, FilterContext, FilterKeyword, FilterStatus, Id}
 import ca.schwitzer.scaladon.http.HttpMethod
 
 /** One `keywords_attributes[]` entry on filter create/update.
   *
-  * Create supplies `keyword` and optionally `wholeWord`; update identifies an existing entry by
-  * `id` to replace it, or sets `destroy` to remove it (`keyword` is then not needed). Fields that
-  * are `None` are omitted from the form body, never sent as empty values.
+  * Create supplies `keyword` and optionally `wholeWord`; update identifies an existing entry by `id` to replace it, or
+  * sets `destroy` to remove it (`keyword` is then not needed). Fields that are `None` are omitted from the form body,
+  * never sent as empty values.
   */
 final case class FilterKeywordAttribute(
     keyword: Option[String] = None,
@@ -28,11 +21,10 @@ final case class FilterKeywordAttribute(
 
 /** The server-side "Filters" section (API version 4+), as an algebra of values.
   *
-  * A filter group holds keywords and statuses and applies one [[FilterAction]] in each
-  * [[FilterContext]]. Matching happens on the server since Mastodon 4.0; clients read
-  * `Status.filtered` rather than matching locally. The deprecated `/api/v1/filters` endpoints are
-  * not modelled: they only exist for older clients and their DELETE removes a keyword, not the
-  * group.
+  * A filter group holds keywords and statuses and applies one [[FilterAction]] in each [[FilterContext]]. Matching
+  * happens on the server since Mastodon 4.0; clients read `Status.filtered` rather than matching locally. The
+  * deprecated `/api/v1/filters` endpoints are not modelled: they only exist for older clients and their DELETE removes
+  * a keyword, not the group.
   *
   * `F` is the effect; expected failures are raised as `ApiException(ApiError)`.
   */
@@ -55,8 +47,8 @@ trait Filters[F[_]]:
 
   /** `PUT /api/v2/filters/{id}` (form); only the options supplied are sent.
     *
-    * `Some(Nil)` for `context` sends no `context[]` entries at all, so the server keeps the
-    * current value; a filter group cannot have an empty context.
+    * `Some(Nil)` for `context` sends no `context[]` entries at all, so the server keeps the current value; a filter
+    * group cannot have an empty context.
     */
   def update(
       id: Id,
@@ -202,8 +194,8 @@ object Filters:
   private def repeatedContext(context: List[FilterContext]): List[(String, String)] =
     context.map(value => "context[]" -> value.wire)
 
-  /** Rack builds one hash per keyword for `keywords_attributes[][...]`: the first field of an entry
-    * opens a new hash and the following fields merge into it, so the field order is load-bearing.
+  /** Rack builds one hash per keyword for `keywords_attributes[][...]`: the first field of an entry opens a new hash
+    * and the following fields merge into it, so the field order is load-bearing.
     */
   private def keywordFields(keywords: List[FilterKeywordAttribute]): List[(String, String)] =
     keywords.flatMap { attribute =>

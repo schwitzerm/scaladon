@@ -11,24 +11,23 @@ import ca.schwitzer.scaladon.http.HttpMethod
 
 /** The "Announcements" section of the Mastodon API.
   *
-  * Announcements are server-wide messages set by the administration. `list` returns the currently
-  * active ones; `read` on each is viewer-relative, so every call needs a user token and an
-  * anonymous client fails with `ApiError.NotAuthenticated` before any request is sent.
+  * Announcements are server-wide messages set by the administration. `list` returns the currently active ones; `read`
+  * on each is viewer-relative, so every call needs a user token and an anonymous client fails with
+  * `ApiError.NotAuthenticated` before any request is sent.
   *
-  * Reactions (Mastodon 5.0, API version 12) can be disabled per announcement. The server then
-  * answers `POST`/`DELETE /api/v1/announcements/:id/reactions/:name` with `400`, surfacing as
-  * `ApiError.Http(HttpStatus(400), …)`; `Announcement.reactionsAllowed` says in advance whether to
-  * offer the affordance. An unrecognised emoji name answers `422`, also an `ApiError.Http`. Neither
-  * is retryable. `name` is either a Unicode emoji or a custom emoji shortcode; it occupies one path
-  * segment and is percent-encoded as such.
+  * Reactions (Mastodon 5.0, API version 12) can be disabled per announcement. The server then answers `POST`/`DELETE
+  * /api/v1/announcements/:id/reactions/:name` with `400`, surfacing as `ApiError.Http(HttpStatus(400), …)`;
+  * `Announcement.reactionsAllowed` says in advance whether to offer the affordance. An unrecognised emoji name answers
+  * `422`, also an `ApiError.Http`. Neither is retryable. `name` is either a Unicode emoji or a custom emoji shortcode;
+  * it occupies one path segment and is percent-encoded as such.
   */
 trait Announcements[F[_]]:
 
   /** `GET /api/v1/announcements` — requires a user token. */
   def list(): F[List[Announcement]]
 
-  /** `POST /api/v1/announcements/{id}/dismiss` — requires `write:accounts`; answers `{}`. A missing
-    * announcement answers `404`, `ApiError.Http` with `isNotFound`.
+  /** `POST /api/v1/announcements/{id}/dismiss` — requires `write:accounts`; answers `{}`. A missing announcement
+    * answers `404`, `ApiError.Http` with `isNotFound`.
     */
   def dismiss(id: Id): F[Unit]
 

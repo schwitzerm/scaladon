@@ -12,11 +12,10 @@ object PreviewCardType:
 
   def fromWire(value: String): Option[PreviewCardType] = all.find(_.wire == value)
 
-
 /** A rich preview card generated from a link in a status (`Status.card`).
   *
-  * `authorName`/`authorUrl` are the deprecated 1.3 fields kept for older servers; `missingAttribution`
-  * is the 4.6 flag a client uses to prompt the user to add the domain to their attribution domains.
+  * `authorName`/`authorUrl` are the deprecated 1.3 fields kept for older servers; `missingAttribution` is the 4.6 flag
+  * a client uses to prompt the user to add the domain to their attribution domains.
   */
 final case class PreviewCard(
     url: String,

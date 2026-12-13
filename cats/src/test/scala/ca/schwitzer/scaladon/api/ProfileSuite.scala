@@ -8,7 +8,7 @@ import ca.schwitzer.scaladon.http.{BearerToken, Host, HttpBackend, HttpMethod, R
 
 class ProfileSuite extends CatsEffectSuite:
 
-  private val host = Host("code.party")
+  private val host  = Host("code.party")
   private val token = BearerToken("secret")
 
   private val profileJson: String =
@@ -57,9 +57,9 @@ class ProfileSuite extends CatsEffectSuite:
 
   test("get targets /api/v1/profile and keeps raw and formatted values apart") {
     for
-      pair    <- profile(Response(HttpStatus.Ok, profileJson))
+      pair <- profile(Response(HttpStatus.Ok, profileJson))
       (ref, api) = pair
-      result  <- api.get
+      result   <- api.get
       requests <- ref.get
     yield
       val request = requests.head
@@ -80,16 +80,16 @@ class ProfileSuite extends CatsEffectSuite:
 
   test("update sends a form with only the provided fields") {
     for
-      pair   <- profile(Response(HttpStatus.Ok, profileJson))
+      pair <- profile(Response(HttpStatus.Ok, profileJson))
       (ref, api) = pair
-      _      <- api.update(
-                  displayName = Some("New name"),
-                  note = Some("new bio"),
-                  locked = Some(true),
-                  showMedia = Some(false),
-                  attributionDomains = List("a.example", "b.example"),
-                  fields = List("Website" -> "https://x.example", "Pronouns" -> "they/them")
-                )
+      _ <- api.update(
+        displayName = Some("New name"),
+        note = Some("new bio"),
+        locked = Some(true),
+        showMedia = Some(false),
+        attributionDomains = List("a.example", "b.example"),
+        fields = List("Website" -> "https://x.example", "Pronouns" -> "they/them")
+      )
       requests <- ref.get
     yield
       val request = requests.head
@@ -101,16 +101,16 @@ class ProfileSuite extends CatsEffectSuite:
         request.form,
         Some(
           List(
-            "display_name"                  -> "New name",
-            "note"                          -> "new bio",
-            "locked"                        -> "true",
-            "show_media"                    -> "false",
-            "attribution_domains[]"         -> "a.example",
-            "attribution_domains[]"         -> "b.example",
-            "fields_attributes[0][name]"    -> "Website",
-            "fields_attributes[0][value]"   -> "https://x.example",
-            "fields_attributes[1][name]"    -> "Pronouns",
-            "fields_attributes[1][value]"   -> "they/them"
+            "display_name"                -> "New name",
+            "note"                        -> "new bio",
+            "locked"                      -> "true",
+            "show_media"                  -> "false",
+            "attribution_domains[]"       -> "a.example",
+            "attribution_domains[]"       -> "b.example",
+            "fields_attributes[0][name]"  -> "Website",
+            "fields_attributes[0][value]" -> "https://x.example",
+            "fields_attributes[1][name]"  -> "Pronouns",
+            "fields_attributes[1][value]" -> "they/them"
           )
         )
       )
@@ -118,7 +118,7 @@ class ProfileSuite extends CatsEffectSuite:
 
   test("update with an empty option clears that field rather than omitting it") {
     for
-      pair     <- profile(Response(HttpStatus.Ok, profileJson))
+      pair <- profile(Response(HttpStatus.Ok, profileJson))
       (ref, api) = pair
       _        <- api.update(note = Some(""))
       requests <- ref.get
@@ -133,7 +133,14 @@ class ProfileSuite extends CatsEffectSuite:
       result <- pair._2.update(note = Some("x")).attempt
     yield
       val error = apiError(result)
-      assertEquals(error, ApiError.Http(HttpStatus(422), Some("Validation failed: Note is too long"), """{"error":"Validation failed: Note is too long"}"""))
+      assertEquals(
+        error,
+        ApiError.Http(
+          HttpStatus(422),
+          Some("Validation failed: Note is too long"),
+          """{"error":"Validation failed: Note is too long"}"""
+        )
+      )
   }
 
   test("a 401 is identifiable as an authorization failure") {

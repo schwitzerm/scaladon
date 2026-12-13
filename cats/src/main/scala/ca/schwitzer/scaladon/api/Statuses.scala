@@ -21,14 +21,13 @@ import ca.schwitzer.scaladon.http.HttpMethod
 
 /** The "Statuses" section of the Mastodon API, as an algebra of values.
   *
-  * `F` is the effect. Expected failures are raised inside `F` as `ApiException(ApiError)`, so
-  * ordinary effect combinators apply; use `attemptApi` when you want the error as a value.
+  * `F` is the effect. Expected failures are raised inside `F` as `ApiException(ApiError)`, so ordinary effect
+  * combinators apply; use `attemptApi` when you want the error as a value.
   *
-  * `post` returns [[StatusPostResult]] because supplying `scheduledAt` makes the server answer with
-  * a `ScheduledStatus` instead of a `Status`; the sum type keeps that branch explicit. `delete`
-  * returns the deleted status with its source properties (`text`, poll/media) so a client can
-  * delete-and-redraft; the server has answered with that body since 2.9.0 rather than `{}`.
-  * `context` returns the experimental `Mastodon-Async-Refresh` header alongside the body.
+  * `post` returns [[StatusPostResult]] because supplying `scheduledAt` makes the server answer with a `ScheduledStatus`
+  * instead of a `Status`; the sum type keeps that branch explicit. `delete` returns the deleted status with its source
+  * properties (`text`, poll/media) so a client can delete-and-redraft; the server has answered with that body since
+  * 2.9.0 rather than `{}`. `context` returns the experimental `Mastodon-Async-Refresh` header alongside the body.
   */
 trait Statuses[F[_]]:
   def fetch(id: Id): F[Status]
@@ -131,8 +130,8 @@ object Statuses:
       )
       .copy(method = HttpMethod.PUT)
 
-  /** `DELETE /api/v1/statuses/{id}` — the answer is the deleted `Status` carrying source `text`
-    * (and poll/media) for delete-and-redraft, so it decodes like any other status.
+  /** `DELETE /api/v1/statuses/{id}` — the answer is the deleted `Status` carrying source `text` (and poll/media) for
+    * delete-and-redraft, so it decodes like any other status.
     */
   def deleteEndpoint(id: Id): Endpoint[Status] =
     Endpoint
@@ -180,9 +179,8 @@ object Statuses:
 
   /** Decode the experimental `Mastodon-Async-Refresh` header.
     *
-    * Format: `id="<string>", retry=<int>, result_count=<int>`; `result_count` is optional and the
-    * whole header is optional. An unparsable header is treated as absent rather than failing a
-    * otherwise-successful request.
+    * Format: `id="<string>", retry=<int>, result_count=<int>`; `result_count` is optional and the whole header is
+    * optional. An unparsable header is treated as absent rather than failing a otherwise-successful request.
     */
   def parseAsyncRefresh(header: String): Option[AsyncRefresh] =
     val fields = header
@@ -247,8 +245,7 @@ object Statuses:
         quoteApprovalPolicy.toList.map(policy => "quote_approval_policy" -> Json.fromString(policy.wire))
     Json.fromFields(optional)
 
-private final class LiveStatuses[F[_]](runner: EndpointRunner[F])(using effect: MonadThrow[F])
-    extends Statuses[F]:
+private final class LiveStatuses[F[_]](runner: EndpointRunner[F])(using effect: MonadThrow[F]) extends Statuses[F]:
 
   def fetch(id: Id): F[Status] =
     runner.run(Statuses.fetchEndpoint(id))

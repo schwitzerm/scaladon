@@ -7,8 +7,8 @@ import ca.schwitzer.scaladon.domain.Instance
 
 /** The "Instance" section: server metadata and the API version gate.
   *
-  * `v2.apiVersions.mastodon` is the capability check every other namespace relies on; parse
-  * `version` only for display. `configuration` carries the limits clients must not hard-code.
+  * `v2.apiVersions.mastodon` is the capability check every other namespace relies on; parse `version` only for display.
+  * `configuration` carries the limits clients must not hard-code.
   */
 trait Instances[F[_]]:
   def v2: F[Instance]

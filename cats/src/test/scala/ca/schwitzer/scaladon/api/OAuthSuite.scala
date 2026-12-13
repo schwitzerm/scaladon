@@ -8,18 +8,12 @@ import java.nio.charset.StandardCharsets
 import java.time.Instant
 import scala.concurrent.duration.*
 
-import ca.schwitzer.scaladon.domain.{
-  ApiError,
-  ApiException,
-  HttpStatus,
-  OAuthGrantType,
-  UserInfo
-}
+import ca.schwitzer.scaladon.domain.{ApiError, ApiException, HttpStatus, OAuthGrantType, UserInfo}
 import ca.schwitzer.scaladon.http.{BearerToken, Host, HttpBackend, HttpMethod, Request, Response}
 
 class OAuthSuite extends CatsEffectSuite:
 
-  private val host = Host("code.party")
+  private val host  = Host("code.party")
   private val token = BearerToken("secret")
 
   private val metadataJson: String =
@@ -93,7 +87,7 @@ class OAuthSuite extends CatsEffectSuite:
 
   test("metadata discovers the authorization server without a token") {
     for
-      pair     <- oauth(Response(HttpStatus.Ok, metadataJson))
+      pair <- oauth(Response(HttpStatus.Ok, metadataJson))
       (ref, client) = pair
       metadata <- client.metadata
       requests <- ref.get
@@ -117,17 +111,17 @@ class OAuthSuite extends CatsEffectSuite:
 
   test("authorization_code exchange posts a form with the PKCE verifier and no bearer token") {
     for
-      pair     <- oauth(Response(HttpStatus.Ok, tokenJson))
+      pair <- oauth(Response(HttpStatus.Ok, tokenJson))
       (ref, client) = pair
-      token    <- client.token(
-                    OAuthGrantType.AuthorizationCode,
-                    clientId = "cid",
-                    clientSecret = "csecret",
-                    code = Some("authcode"),
-                    redirectUri = Some("https://app.example/callback"),
-                    scope = Some(List("read", "write", "follow")),
-                    codeVerifier = Some("dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk")
-                  )
+      token <- client.token(
+        OAuthGrantType.AuthorizationCode,
+        clientId = "cid",
+        clientSecret = "csecret",
+        code = Some("authcode"),
+        redirectUri = Some("https://app.example/callback"),
+        scope = Some(List("read", "write", "follow")),
+        codeVerifier = Some("dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk")
+      )
       requests <- ref.get
     yield
       assertEquals(token.accessToken, "ZA-Yj3aBD8U8Cm7lKUp-lm9O9BmDgdhHzDeqsY8tlL0")
@@ -157,19 +151,24 @@ class OAuthSuite extends CatsEffectSuite:
 
   test("client_credentials exchange omits code, redirect_uri and code_verifier") {
     for
-      pair     <- oauth(Response(HttpStatus.Ok, """{
+      pair <- oauth(
+        Response(
+          HttpStatus.Ok,
+          """{
                     |  "access_token": "app-token",
                     |  "token_type": "Bearer",
                     |  "scope": "read",
                     |  "created_at": 1573979017
-                    |}""".stripMargin))
+                    |}""".stripMargin
+        )
+      )
       (ref, client) = pair
-      token    <- client.token(
-                    OAuthGrantType.ClientCredentials,
-                    clientId = "cid",
-                    clientSecret = "csecret",
-                    scope = Some(List("read"))
-                  )
+      token <- client.token(
+        OAuthGrantType.ClientCredentials,
+        clientId = "cid",
+        clientSecret = "csecret",
+        scope = Some(List("read"))
+      )
       requests <- ref.get
     yield
       assertEquals(token.accessToken, "app-token")
@@ -190,7 +189,7 @@ class OAuthSuite extends CatsEffectSuite:
 
   test("revoke posts client credentials and the token without a bearer header") {
     for
-      pair     <- oauth(Response(HttpStatus.Ok, "{}"))
+      pair <- oauth(Response(HttpStatus.Ok, "{}"))
       (ref, client) = pair
       _        <- client.revoke("revoked-token", "cid", "csecret")
       requests <- ref.get
@@ -213,7 +212,7 @@ class OAuthSuite extends CatsEffectSuite:
 
   test("userinfo sends the bearer token and decodes the OIDC claims") {
     for
-      pair     <- oauth(Response(HttpStatus.Ok, userinfoJson))
+      pair <- oauth(Response(HttpStatus.Ok, userinfoJson))
       (ref, client) = pair
       info     <- client.userinfo
       requests <- ref.get
@@ -238,7 +237,7 @@ class OAuthSuite extends CatsEffectSuite:
   test("userinfo on an anonymous client fails before touching the network") {
     for
       calls <- Ref.of[IO, Int](0)
-      http = HttpBackend.of[IO](_ => calls.update(_ + 1).as(Response(HttpStatus.Ok, userinfoJson)))
+      http   = HttpBackend.of[IO](_ => calls.update(_ + 1).as(Response(HttpStatus.Ok, userinfoJson)))
       client = OAuth.live(EndpointRunner.anonymous(http, host))
       result <- client.userinfo.attempt
       sent   <- calls.get
@@ -254,11 +253,11 @@ class OAuthSuite extends CatsEffectSuite:
       Map("Retry-After" -> "5")
     )
     for
-      pair   <- oauth(response)
+      pair <- oauth(response)
       client = pair._2
       result <- client
-                  .token(OAuthGrantType.ClientCredentials, "cid", "csecret")
-                  .attempt
+        .token(OAuthGrantType.ClientCredentials, "cid", "csecret")
+        .attempt
     yield
       val error = apiError(result)
       assertEquals(error, ApiError.RateLimited(Some(5.seconds), Some("Too many requests")))
@@ -267,11 +266,11 @@ class OAuthSuite extends CatsEffectSuite:
 
   test("invalid client credentials are an identifiable 401") {
     for
-      pair   <- oauth(Response(HttpStatus.Unauthorized, """{"error":"invalid_client"}"""))
+      pair <- oauth(Response(HttpStatus.Unauthorized, """{"error":"invalid_client"}"""))
       client = pair._2
       result <- client
-                  .token(OAuthGrantType.ClientCredentials, "cid", "wrong")
-                  .attempt
+        .token(OAuthGrantType.ClientCredentials, "cid", "wrong")
+        .attempt
     yield
       val error = apiError(result)
       assert(error.isUnauthorized, s"expected isUnauthorized, got $error")
@@ -280,11 +279,11 @@ class OAuthSuite extends CatsEffectSuite:
 
   test("a malformed token body is a non-retryable Decode error") {
     for
-      pair   <- oauth(Response(HttpStatus.Ok, """{"access_token":"only-this"}"""))
+      pair <- oauth(Response(HttpStatus.Ok, """{"access_token":"only-this"}"""))
       client = pair._2
       result <- client
-                  .token(OAuthGrantType.ClientCredentials, "cid", "csecret")
-                  .attempt
+        .token(OAuthGrantType.ClientCredentials, "cid", "csecret")
+        .attempt
     yield
       val error = apiError(result)
       assert(error.isInstanceOf[ApiError.Decode], s"got $error")
@@ -295,9 +294,9 @@ class OAuthSuite extends CatsEffectSuite:
     val identity = new cats.~>[IO, IO]:
       def apply[A](fa: IO[A]): IO[A] = fa
     for
-      pair     <- oauth(Response(HttpStatus.Ok, userinfoJson))
+      pair <- oauth(Response(HttpStatus.Ok, userinfoJson))
       (ref, client) = pair
-      translated = client.mapK(identity)
+      translated    = client.mapK(identity)
       info     <- translated.userinfo
       requests <- ref.get
     yield
@@ -307,7 +306,7 @@ class OAuthSuite extends CatsEffectSuite:
 
   test("authorizeUrl carries the code flow, scopes, state, PKCE and prompt=create") {
     val verifier = "dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk"
-    val url = OAuth.authorizeUrl(
+    val url      = OAuth.authorizeUrl(
       host,
       clientId = "cid",
       redirectUri = "https://app.example/callback",

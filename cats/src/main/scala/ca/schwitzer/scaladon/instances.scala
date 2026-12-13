@@ -2,21 +2,14 @@ package ca.schwitzer.scaladon
 
 import cats.{Eq, Order, Show}
 
-import ca.schwitzer.scaladon.domain.{
-  HttpStatus,
-  Id,
-  PreviewCardType,
-  QuoteApprovalPolicy,
-  QuoteState,
-  Visibility
-}
+import ca.schwitzer.scaladon.domain.{HttpStatus, Id, PreviewCardType, QuoteApprovalPolicy, QuoteState, Visibility}
 import ca.schwitzer.scaladon.http.BearerToken
 
 /** The Cats instances for core values.
   *
-  * A companion must live beside its type, so these cannot stay in `scaladon-core` without putting
-  * Cats on the core classpath. They are moved verbatim from the companions; import
-  * `ca.schwitzer.scaladon.instances.*` to bring them into scope.
+  * A companion must live beside its type, so these cannot stay in `scaladon-core` without putting Cats on the core
+  * classpath. They are moved verbatim from the companions; import `ca.schwitzer.scaladon.instances.*` to bring them
+  * into scope.
   */
 object instances:
 

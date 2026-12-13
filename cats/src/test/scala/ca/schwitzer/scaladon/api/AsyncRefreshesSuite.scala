@@ -6,18 +6,12 @@ import munit.CatsEffectSuite
 
 import scala.concurrent.duration.*
 
-import ca.schwitzer.scaladon.domain.{
-  ApiError,
-  ApiException,
-  AsyncRefreshState,
-  AsyncRefreshStatus,
-  HttpStatus
-}
+import ca.schwitzer.scaladon.domain.{ApiError, ApiException, AsyncRefreshState, AsyncRefreshStatus, HttpStatus}
 import ca.schwitzer.scaladon.http.{BearerToken, Host, HttpBackend, HttpMethod, Request, Response}
 
 class AsyncRefreshesSuite extends CatsEffectSuite:
 
-  private val host = Host("code.party")
+  private val host  = Host("code.party")
   private val token = BearerToken("secret")
 
   private val refreshId =
@@ -40,10 +34,10 @@ class AsyncRefreshesSuite extends CatsEffectSuite:
 
   test("get polls the experimental path with a token and decodes a running refresh") {
     for
-      pair      <- recording(Response(HttpStatus.Ok, wrapped("running", Some(2))))
+      pair <- recording(Response(HttpStatus.Ok, wrapped("running", Some(2))))
       (ref, api) = pair
-      result    <- api.get(refreshId)
-      requests  <- ref.get
+      result   <- api.get(refreshId)
+      requests <- ref.get
     yield
       assertEquals(result, AsyncRefreshStatus(refreshId, AsyncRefreshState.Running, Some(2)))
       val request = requests.head
@@ -55,9 +49,9 @@ class AsyncRefreshesSuite extends CatsEffectSuite:
 
   test("a finished refresh without a result_count decodes as zero unknown") {
     for
-      pair    <- recording(Response(HttpStatus.Ok, wrapped("finished", None)))
+      pair <- recording(Response(HttpStatus.Ok, wrapped("finished", None)))
       (_, api) = pair
-      result  <- api.get(refreshId)
+      result <- api.get(refreshId)
     yield
       assertEquals(result.status, AsyncRefreshState.Finished)
       assertEquals(result.resultCount, None)
@@ -65,26 +59,26 @@ class AsyncRefreshesSuite extends CatsEffectSuite:
 
   test("an unknown status fails decoding instead of leaking a string") {
     for
-      pair    <- recording(Response(HttpStatus.Ok, wrapped("paused", Some(1))))
+      pair <- recording(Response(HttpStatus.Ok, wrapped("paused", Some(1))))
       (_, api) = pair
-      result  <- api.get(refreshId).attempt
+      result <- api.get(refreshId).attempt
     yield assert(apiError(result).isInstanceOf[ApiError.Decode], s"got ${apiError(result)}")
   }
 
   test("a payload without the async_refresh wrapper fails decoding") {
     val unwrapped = s"""{"id":"$refreshId","status":"running"}"""
     for
-      pair    <- recording(Response(HttpStatus.Ok, unwrapped))
+      pair <- recording(Response(HttpStatus.Ok, unwrapped))
       (_, api) = pair
-      result  <- api.get(refreshId).attempt
+      result <- api.get(refreshId).attempt
     yield assert(apiError(result).isInstanceOf[ApiError.Decode], s"got ${apiError(result)}")
   }
 
   test("a 404 raises a structured, non-retryable Http error") {
     for
-      pair    <- recording(Response(HttpStatus.NotFound, """{"error":"Not Found"}"""))
+      pair <- recording(Response(HttpStatus.NotFound, """{"error":"Not Found"}"""))
       (_, api) = pair
-      result  <- api.get(refreshId).attempt
+      result <- api.get(refreshId).attempt
     yield
       val error = apiError(result)
       assert(error.isNotFound, s"expected isNotFound, got $error")
@@ -94,24 +88,21 @@ class AsyncRefreshesSuite extends CatsEffectSuite:
   test("a 429 becomes RateLimited with Retry-After") {
     for
       pair <- recording(
-                Response(HttpStatus(429), """{"error":"Too many requests"}""", Map("Retry-After" -> "5"))
-              )
-      (_, api) = pair
-      result   <- api.get(refreshId).attempt
-    yield
-      assertEquals(
-        apiError(result),
-        ApiError.RateLimited(Some(5.seconds), Some("Too many requests"))
+        Response(HttpStatus(429), """{"error":"Too many requests"}""", Map("Retry-After" -> "5"))
       )
+      (_, api) = pair
+      result <- api.get(refreshId).attempt
+    yield assertEquals(
+      apiError(result),
+      ApiError.RateLimited(Some(5.seconds), Some("Too many requests"))
+    )
   }
 
   test("an anonymous client fails without touching the network") {
     for
       calls <- Ref.of[IO, Int](0)
-      backend = HttpBackend.of[IO](_ =>
-                  calls.update(_ + 1).as(Response(HttpStatus.Ok, wrapped("finished", None)))
-                )
-      api    = AsyncRefreshes.live[IO](EndpointRunner.anonymous(backend, host))
+      backend = HttpBackend.of[IO](_ => calls.update(_ + 1).as(Response(HttpStatus.Ok, wrapped("finished", None))))
+      api     = AsyncRefreshes.live[IO](EndpointRunner.anonymous(backend, host))
       result <- api.get(refreshId).attempt
       sent   <- calls.get
     yield
@@ -126,13 +117,12 @@ class AsyncRefreshesSuite extends CatsEffectSuite:
     val identity = new ~>[IO, IO]:
       def apply[A](fa: IO[A]): IO[A] = fa
     for
-      pair       <- recording(Response(HttpStatus.Ok, wrapped("running", Some(3))))
+      pair <- recording(Response(HttpStatus.Ok, wrapped("running", Some(3))))
       (_, api)   = pair
       translated = api.mapK(identity)
-      result     <- translated.get(refreshId).attempt
-    yield
-      assertEquals(
-        result.map(_.status),
-        Right(AsyncRefreshState.Running)
-      )
+      result <- translated.get(refreshId).attempt
+    yield assertEquals(
+      result.map(_.status),
+      Right(AsyncRefreshState.Running)
+    )
   }

@@ -2,10 +2,9 @@ package ca.schwitzer.scaladon.domain
 
 /** How a quote is authorised, as reported by the quote entities.
   *
-  * Mastodon 4.5 added `blocked_account`, `blocked_domain` and `muted_account`; `deleted` is the
-  * state of an accepted quote whose target has since been deleted. The docs say unknown values
-  * should be treated as `unauthorized`; decoding fails instead so a new wire value is noticed
-  * rather than silently misrendered.
+  * Mastodon 4.5 added `blocked_account`, `blocked_domain` and `muted_account`; `deleted` is the state of an accepted
+  * quote whose target has since been deleted. The docs say unknown values should be treated as `unauthorized`; decoding
+  * fails instead so a new wire value is noticed rather than silently misrendered.
   */
 enum QuoteState(val wire: String):
   case Pending        extends QuoteState("pending")
@@ -24,7 +23,6 @@ object QuoteState:
   /** Total inverse of [[QuoteState.wire]]; `None` for unknown values. */
   def fromWire(value: String): Option[QuoteState] = all.find(_.wire == value)
 
-
 /** The policy a status sets for who may quote it (Mastodon 4.5).
   *
   * `private` and `direct` statuses always report `nobody` regardless of what was requested.
@@ -39,11 +37,10 @@ object QuoteApprovalPolicy:
 
   def fromWire(value: String): Option[QuoteApprovalPolicy] = all.find(_.wire == value)
 
-
 /** A full quote, carrying the quoted status whenever the server is allowed to include it.
   *
-  * `quotedStatusId` is populated for the shallow-shaped payloads (and for deleted-status
-  * responses), so a single type covers both `Quote` and `ShallowQuote` wire forms on `Status`.
+  * `quotedStatusId` is populated for the shallow-shaped payloads (and for deleted-status responses), so a single type
+  * covers both `Quote` and `ShallowQuote` wire forms on `Status`.
   */
 final case class Quote(
     state: QuoteState,

@@ -26,9 +26,7 @@ class RequestSuite extends FunSuite:
       )
     ).toString
     assertEquals(rendered.split("\\*\\*redacted\\*\\*").length - 1, 3, rendered)
-    List("lower-secret", "upper-secret", "proxy-secret").foreach(secret =>
-      assert(!rendered.contains(secret), rendered)
-    )
+    List("lower-secret", "upper-secret", "proxy-secret").foreach(secret => assert(!rendered.contains(secret), rendered))
   }
 
   test("credential-bearing form values are redacted while other fields stay visible") {

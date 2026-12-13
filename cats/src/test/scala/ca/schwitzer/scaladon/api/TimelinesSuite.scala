@@ -80,7 +80,7 @@ class TimelinesSuite extends CatsEffectSuite:
 
   test("home targets the authenticated path and sends only the flags that are set") {
     for
-      pair     <- client(Response(HttpStatus.Ok, statusesJson))
+      pair <- client(Response(HttpStatus.Ok, statusesJson))
       (ref, timelines) = pair
       result   <- timelines.home(excludeDirect = true, excludeQuotes = true).attempt
       requests <- ref.get
@@ -99,7 +99,7 @@ class TimelinesSuite extends CatsEffectSuite:
 
   test("home without filters sends no query string") {
     for
-      pair     <- client(Response(HttpStatus.Ok, statusesJson))
+      pair <- client(Response(HttpStatus.Ok, statusesJson))
       (ref, timelines) = pair
       _        <- timelines.home()
       requests <- ref.get
@@ -108,25 +108,24 @@ class TimelinesSuite extends CatsEffectSuite:
 
   test("home encodes pagination cursors in the documented order") {
     for
-      pair     <- client(Response(HttpStatus.Ok, statusesJson))
+      pair <- client(Response(HttpStatus.Ok, statusesJson))
       (ref, timelines) = pair
-      _        <- timelines.home(
-                    maxId = Some(Id("100")),
-                    sinceId = Some(Id("50")),
-                    minId = Some(Id("60")),
-                    limit = Some(40)
-                  )
-      requests <- ref.get
-    yield
-      assertEquals(
-        requests.head.url,
-        "https://code.party/api/v1/timelines/home?max_id=100&since_id=50&min_id=60&limit=40"
+      _ <- timelines.home(
+        maxId = Some(Id("100")),
+        sinceId = Some(Id("50")),
+        minId = Some(Id("60")),
+        limit = Some(40)
       )
+      requests <- ref.get
+    yield assertEquals(
+      requests.head.url,
+      "https://code.party/api/v1/timelines/home?max_id=100&since_id=50&min_id=60&limit=40"
+    )
   }
 
   test("publicTimeline is anonymous and omits false booleans") {
     for
-      pair     <- client(Response(HttpStatus.Ok, statusesJson))
+      pair <- client(Response(HttpStatus.Ok, statusesJson))
       (ref, timelines) = pair
       _        <- timelines.publicTimeline(local = true)
       requests <- ref.get
@@ -142,14 +141,14 @@ class TimelinesSuite extends CatsEffectSuite:
 
   test("publicTimeline sends remote, only_media and pagination") {
     for
-      pair     <- client(Response(HttpStatus.Ok, statusesJson))
+      pair <- client(Response(HttpStatus.Ok, statusesJson))
       (ref, timelines) = pair
-      _        <- timelines.publicTimeline(
-                    remote = true,
-                    onlyMedia = true,
-                    maxId = Some(Id("90")),
-                    limit = Some(5)
-                  )
+      _ <- timelines.publicTimeline(
+        remote = true,
+        onlyMedia = true,
+        maxId = Some(Id("90")),
+        limit = Some(5)
+      )
       requests <- ref.get
     yield
       val query = params(requests.head)
@@ -162,17 +161,17 @@ class TimelinesSuite extends CatsEffectSuite:
 
   test("tag sends repeated any[], all[] and none[] parameters") {
     for
-      pair     <- client(Response(HttpStatus.Ok, statusesJson))
+      pair <- client(Response(HttpStatus.Ok, statusesJson))
       (ref, timelines) = pair
-      _        <- timelines.tag(
-                    "cats",
-                    any = List("caturday", "kitten"),
-                    all = List("photography"),
-                    none = List("dog"),
-                    local = true,
-                    onlyMedia = true,
-                    limit = Some(20)
-                  )
+      _ <- timelines.tag(
+        "cats",
+        any = List("caturday", "kitten"),
+        all = List("photography"),
+        none = List("dog"),
+        local = true,
+        onlyMedia = true,
+        limit = Some(20)
+      )
       requests <- ref.get
     yield
       val request = requests.head
@@ -194,20 +193,19 @@ class TimelinesSuite extends CatsEffectSuite:
 
   test("tag percent-encodes the hashtag as one path segment") {
     for
-      pair     <- client(Response(HttpStatus.Ok, statusesJson))
+      pair <- client(Response(HttpStatus.Ok, statusesJson))
       (ref, timelines) = pair
       _        <- timelines.tag("Qualitätskatzen")
       requests <- ref.get
-    yield
-      assertEquals(
-        requests.head.url,
-        "https://code.party/api/v1/timelines/tag/Qualit%C3%A4tskatzen"
-      )
+    yield assertEquals(
+      requests.head.url,
+      "https://code.party/api/v1/timelines/tag/Qualit%C3%A4tskatzen"
+    )
   }
 
   test("list targets the list path and sends pagination") {
     for
-      pair     <- client(Response(HttpStatus.Ok, statusesJson))
+      pair <- client(Response(HttpStatus.Ok, statusesJson))
       (ref, timelines) = pair
       _        <- timelines.list(Id("9"), maxId = Some(Id("77")), limit = Some(10))
       requests <- ref.get
@@ -223,26 +221,26 @@ class TimelinesSuite extends CatsEffectSuite:
 
   test("an empty timeline decodes to an empty list") {
     for
-      pair     <- client(Response(HttpStatus.Ok, "[]"))
+      pair <- client(Response(HttpStatus.Ok, "[]"))
       timelines = pair._2
-      result   <- timelines.home()
+      result <- timelines.home()
     yield assertEquals(result, Nil)
   }
 
   test("a 206 partial content still decodes the statuses received") {
     for
-      pair     <- client(Response(HttpStatus(206), s"[${statusJson("42")}]"))
+      pair <- client(Response(HttpStatus(206), s"[${statusJson("42")}]"))
       timelines = pair._2
-      result   <- timelines.home()
+      result <- timelines.home()
     yield assertEquals(result.map(_.id.value), List("42"))
   }
 
   test("a 401 from an unauthenticated timeline is an Http error") {
     val body = """{"error":"The access token is invalid"}"""
     for
-      pair     <- client(Response(HttpStatus.Unauthorized, body))
+      pair <- client(Response(HttpStatus.Unauthorized, body))
       timelines = pair._2
-      result   <- timelines.publicTimeline().attempt
+      result <- timelines.publicTimeline().attempt
     yield
       val error = apiError(result)
       assert(error.isUnauthorized, s"expected isUnauthorized, got $error")
@@ -256,9 +254,9 @@ class TimelinesSuite extends CatsEffectSuite:
       Map("Retry-After" -> "5")
     )
     for
-      pair     <- client(response)
+      pair <- client(response)
       timelines = pair._2
-      result   <- timelines.home().attempt
+      result <- timelines.home().attempt
     yield
       val error = apiError(result)
       assertEquals(error, ApiError.RateLimited(Some(5.seconds), Some("Too many requests")))
@@ -267,9 +265,9 @@ class TimelinesSuite extends CatsEffectSuite:
 
   test("a malformed success body becomes a Decode error") {
     for
-      pair     <- client(Response(HttpStatus.Ok, """{"id":"42"}"""))
+      pair <- client(Response(HttpStatus.Ok, """{"id":"42"}"""))
       timelines = pair._2
-      result   <- timelines.home().attempt
+      result <- timelines.home().attempt
     yield
       val error = apiError(result)
       assert(error.isInstanceOf[ApiError.Decode], s"got $error")
@@ -279,7 +277,7 @@ class TimelinesSuite extends CatsEffectSuite:
   test("an anonymous client fails home without touching the network") {
     for
       calls <- Ref.of[IO, Int](0)
-      http = HttpBackend.of[IO](_ => calls.update(_ + 1).as(Response(HttpStatus.Ok, statusesJson)))
+      http      = HttpBackend.of[IO](_ => calls.update(_ + 1).as(Response(HttpStatus.Ok, statusesJson)))
       anonymous = Timelines.live[IO](EndpointRunner.anonymous(http, host))
       result <- anonymous.home().attempt
       sent   <- calls.get
@@ -292,7 +290,7 @@ class TimelinesSuite extends CatsEffectSuite:
     val identity = new ~>[IO, IO]:
       def apply[A](fa: IO[A]): IO[A] = fa
     for
-      pair     <- client(Response(HttpStatus.Ok, statusesJson))
+      pair <- client(Response(HttpStatus.Ok, statusesJson))
       (ref, timelines) = pair
       result   <- timelines.mapK(identity).home().attempt
       requests <- ref.get

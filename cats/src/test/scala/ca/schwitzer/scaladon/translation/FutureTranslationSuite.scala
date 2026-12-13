@@ -41,7 +41,7 @@ class FutureTranslationSuite extends CatsEffectSuite:
 
   test("an IO-based backend can be demoted to Future") {
     Dispatcher.parallel[IO].use { dispatcher =>
-      given Dispatcher[IO] = dispatcher
+      given Dispatcher[IO]        = dispatcher
       val modern: HttpBackend[IO] =
         HttpBackend.of[IO](_ => IO.pure(Response(HttpStatus.Created, "{}")))
       IO.fromFuture(IO(FutureTranslation.ioBackendToFuture(modern).run(Request(HttpMethod.POST, "https://x/y"))))

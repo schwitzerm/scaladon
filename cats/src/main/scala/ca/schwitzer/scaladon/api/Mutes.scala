@@ -7,9 +7,9 @@ import ca.schwitzer.scaladon.domain.{Account, Id}
 
 /** The "Mutes" section: the authenticated list of accounts the user has muted.
   *
-  * Muting and unmuting an individual account live on [[Accounts]] (`accounts/:id/mute`); this
-  * namespace only exposes the paginated view. The server documents `max_id`, `since_id` and
-  * `limit` here — unlike blocks, there is no `min_id`.
+  * Muting and unmuting an individual account live on [[Accounts]] (`accounts/:id/mute`); this namespace only exposes
+  * the paginated view. The server documents `max_id`, `since_id` and `limit` here — unlike blocks, there is no
+  * `min_id`.
   */
 trait Mutes[F[_]]:
 

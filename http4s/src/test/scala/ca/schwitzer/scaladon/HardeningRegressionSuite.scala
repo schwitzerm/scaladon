@@ -7,33 +7,18 @@ import munit.CatsEffectSuite
 import org.http4s.{HttpApp, Response as Http4sResponse, Status as Http4sStatus}
 import org.http4s.client.Client
 
-import ca.schwitzer.scaladon.domain.{
-  ApiError,
-  ApiException,
-  HttpStatus,
-  Id,
-  MediaType,
-  OAuthGrantType
-}
-import ca.schwitzer.scaladon.http.{
-  BearerToken,
-  Host,
-  HttpBackend,
-  HttpMethod,
-  MultipartPart,
-  Request,
-  Response
-}
+import ca.schwitzer.scaladon.domain.{ApiError, ApiException, HttpStatus, Id, MediaType, OAuthGrantType}
+import ca.schwitzer.scaladon.http.{BearerToken, Host, HttpBackend, HttpMethod, MultipartPart, Request, Response}
 import ca.schwitzer.scaladon.http4s.Http4sBackend
 
-/** The join for the hardening plan: each case exercises one fix through the public client/backend
-  * seams and must fail when that fix is reverted.
+/** The join for the hardening plan: each case exercises one fix through the public client/backend seams and must fail
+  * when that fix is reverted.
   *
-  * - H-01 token redaction: [[toString]] of a captured request never renders the bearer token or a
-  *   credential-bearing OAuth form value.
-  * - H-02 status media: `Statuses.delete` decodes `media_attachments` from the redraft response.
-  * - H-03 multipart: every upload gets a fresh boundary with matching framing, and a hostile part
-  *   content type fails before the transport reaches the client.
+  *   - H-01 token redaction: [[toString]] of a captured request never renders the bearer token or a credential-bearing
+  *     OAuth form value.
+  *   - H-02 status media: `Statuses.delete` decodes `media_attachments` from the redraft response.
+  *   - H-03 multipart: every upload gets a fresh boundary with matching framing, and a hostile part content type fails
+  *     before the transport reaches the client.
   */
 class HardeningRegressionSuite extends CatsEffectSuite:
 
@@ -144,10 +129,10 @@ class HardeningRegressionSuite extends CatsEffectSuite:
 
   test("H-01: an authenticated request renders without its bearer token") {
     for
-      pair      <- recording(Response(HttpStatus.Ok, statusJson))
+      pair <- recording(Response(HttpStatus.Ok, statusJson))
       (ref, mastodon) = pair
-      _         <- mastodon.statuses.post("hello")
-      requests  <- ref.get
+      _        <- mastodon.statuses.post("hello")
+      requests <- ref.get
     yield
       val request = requests.head
       assertEquals(request.headers.get("Authorization"), Some(s"Bearer ${token.value}"))
@@ -158,15 +143,15 @@ class HardeningRegressionSuite extends CatsEffectSuite:
 
   test("H-01: an OAuth form renders client_secret and code redacted") {
     for
-      pair      <- recording(Response(HttpStatus.Ok, oauthTokenJson))
+      pair <- recording(Response(HttpStatus.Ok, oauthTokenJson))
       (ref, mastodon) = pair
       _ <- mastodon.oauth.token(
-             OAuthGrantType.AuthorizationCode,
-             "client-id",
-             "client-secret-value",
-             code = Some("authorization-code-value"),
-             redirectUri = Some("https://client.example/callback")
-           )
+        OAuthGrantType.AuthorizationCode,
+        "client-id",
+        "client-secret-value",
+        code = Some("authorization-code-value"),
+        redirectUri = Some("https://client.example/callback")
+      )
       requests <- ref.get
     yield
       val rendered = requests.head.toString
@@ -181,22 +166,22 @@ class HardeningRegressionSuite extends CatsEffectSuite:
     for
       revokePair <- recording(Response(HttpStatus.Ok, "{}"))
       (revokeRef, revokeClient) = revokePair
-      _ <- revokeClient.oauth.revoke("ACCESS-TOKEN-XYZ", "client-id", "client-secret-value")
+      _              <- revokeClient.oauth.revoke("ACCESS-TOKEN-XYZ", "client-id", "client-secret-value")
       revokeRequests <- revokeRef.get
-      tokenPair <- recording(Response(HttpStatus.Ok, oauthTokenJson))
+      tokenPair      <- recording(Response(HttpStatus.Ok, oauthTokenJson))
       (tokenRef, tokenClient) = tokenPair
       _ <- tokenClient.oauth.token(
-             OAuthGrantType.AuthorizationCode,
-             "client-id",
-             "client-secret-value",
-             code = Some("authorization-code-value"),
-             redirectUri = Some("https://client.example/callback"),
-             codeVerifier = Some("PKCE-VERIFIER-XYZ")
-           )
+        OAuthGrantType.AuthorizationCode,
+        "client-id",
+        "client-secret-value",
+        code = Some("authorization-code-value"),
+        redirectUri = Some("https://client.example/callback"),
+        codeVerifier = Some("PKCE-VERIFIER-XYZ")
+      )
       tokenRequests <- tokenRef.get
-      pushPair <- recording(Response(HttpStatus.Ok, pushSubscriptionJson))
+      pushPair      <- recording(Response(HttpStatus.Ok, pushSubscriptionJson))
       (pushRef, pushClient) = pushPair
-      _ <- pushClient.push.create("https://push.example/xyz", "p256dh-key", "push-auth-secret")
+      _            <- pushClient.push.create("https://push.example/xyz", "p256dh-key", "push-auth-secret")
       pushRequests <- pushRef.get
     yield
       val revoke = revokeRequests.head.toString
@@ -213,10 +198,10 @@ class HardeningRegressionSuite extends CatsEffectSuite:
 
   test("H-02: delete-and-redraft keeps the media attachments") {
     for
-      pair      <- recording(Response(HttpStatus.Ok, redraftJson))
+      pair <- recording(Response(HttpStatus.Ok, redraftJson))
       (ref, mastodon) = pair
-      deleted   <- mastodon.statuses.delete(Id("42"))
-      requests  <- ref.get
+      deleted  <- mastodon.statuses.delete(Id("42"))
+      requests <- ref.get
     yield
       assertEquals(deleted.text, Some("hello world"))
       assertEquals(deleted.mediaAttachments.map(_.id.value), List("223457"))
@@ -258,14 +243,14 @@ class HardeningRegressionSuite extends CatsEffectSuite:
       "DATA".getBytes(StandardCharsets.UTF_8)
     )
     for
-      pair      <- http4sBackend(Http4sStatus.Ok, mediaJson)
+      pair <- http4sBackend(Http4sStatus.Ok, mediaJson)
       (ref, http) = pair
-      client    = Mastodon.live(http, host, token)
-      _         <- client.media.upload(file)
-      _         <- client.media.upload(file)
-      seen      <- ref.get
-      rejected  <- client.media.upload(hostile).attempt
-      after     <- ref.get
+      client      = Mastodon.live(http, host, token)
+      _        <- client.media.upload(file)
+      _        <- client.media.upload(file)
+      seen     <- ref.get
+      rejected <- client.media.upload(hostile).attempt
+      after    <- ref.get
     yield
       assertEquals(seen.size, 2)
       val boundaries = seen.map(

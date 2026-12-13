@@ -4,13 +4,7 @@ import io.circe.parser.decode
 import munit.FunSuite
 
 import ca.schwitzer.scaladon.codec.Codecs.given
-import ca.schwitzer.scaladon.domain.{
-  PushAlerts,
-  PushPolicy,
-  PushSubscription,
-  Suggestion,
-  SuggestionSource
-}
+import ca.schwitzer.scaladon.domain.{PushAlerts, PushPolicy, PushSubscription, Suggestion, SuggestionSource}
 
 class PushCodecsSuite extends FunSuite:
 

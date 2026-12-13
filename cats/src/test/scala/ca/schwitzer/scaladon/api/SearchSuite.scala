@@ -113,7 +113,7 @@ class SearchSuite extends CatsEffectSuite:
 
   test("a plain search is public, sends only q and decodes every category") {
     for
-      pair     <- client(Response(HttpStatus.Ok, resultsJson))
+      pair <- client(Response(HttpStatus.Ok, resultsJson))
       (ref, search) = pair
       result   <- search.search("cats").attempt
       requests <- ref.get
@@ -130,7 +130,7 @@ class SearchSuite extends CatsEffectSuite:
 
   test("q is percent-encoded and a type filter is sent") {
     for
-      pair     <- client(Response(HttpStatus.Ok, resultsJson))
+      pair <- client(Response(HttpStatus.Ok, resultsJson))
       (ref, search) = pair
       _        <- search.search("café cats", kind = Some(SearchType.Hashtags))
       requests <- ref.get
@@ -146,16 +146,16 @@ class SearchSuite extends CatsEffectSuite:
 
   test("search encodes q, type, resolve, following, offset and limit in the documented order") {
     for
-      pair     <- client(Response(HttpStatus.Ok, resultsJson))
+      pair <- client(Response(HttpStatus.Ok, resultsJson))
       (ref, search) = pair
-      _        <- search.search(
-                    "cats",
-                    kind = Some(SearchType.Accounts),
-                    resolve = true,
-                    following = true,
-                    offset = Some(20),
-                    limit = Some(5)
-                  )
+      _ <- search.search(
+        "cats",
+        kind = Some(SearchType.Accounts),
+        resolve = true,
+        following = true,
+        offset = Some(20),
+        limit = Some(5)
+      )
       requests <- ref.get
     yield
       assertEquals(
@@ -167,7 +167,7 @@ class SearchSuite extends CatsEffectSuite:
 
   test("offset without resolve still carries a token") {
     for
-      pair     <- client(Response(HttpStatus.Ok, resultsJson))
+      pair <- client(Response(HttpStatus.Ok, resultsJson))
       (ref, search) = pair
       _        <- search.search("cats", kind = Some(SearchType.Statuses), offset = Some(40))
       requests <- ref.get
@@ -182,7 +182,7 @@ class SearchSuite extends CatsEffectSuite:
 
   test("an unset following flag and offset are omitted") {
     for
-      pair     <- client(Response(HttpStatus.Ok, resultsJson))
+      pair <- client(Response(HttpStatus.Ok, resultsJson))
       (ref, search) = pair
       _        <- search.search("cats", limit = Some(2))
       requests <- ref.get
@@ -198,7 +198,7 @@ class SearchSuite extends CatsEffectSuite:
 
   test("an anonymous client cannot use resolve and fails without touching the network") {
     for
-      pair     <- anonymousClient(Response(HttpStatus.Ok, resultsJson))
+      pair <- anonymousClient(Response(HttpStatus.Ok, resultsJson))
       (ref, search) = pair
       result   <- search.search("cats", resolve = true).attempt
       requests <- ref.get
@@ -209,7 +209,7 @@ class SearchSuite extends CatsEffectSuite:
 
   test("an anonymous client cannot use offset") {
     for
-      pair     <- anonymousClient(Response(HttpStatus.Ok, resultsJson))
+      pair <- anonymousClient(Response(HttpStatus.Ok, resultsJson))
       (ref, search) = pair
       result   <- search.search("cats", offset = Some(20)).attempt
       requests <- ref.get
@@ -220,7 +220,7 @@ class SearchSuite extends CatsEffectSuite:
 
   test("an anonymous client cannot filter to followed accounts") {
     for
-      pair     <- anonymousClient(Response(HttpStatus.Ok, resultsJson))
+      pair <- anonymousClient(Response(HttpStatus.Ok, resultsJson))
       (ref, search) = pair
       result   <- search.search("cats", following = true).attempt
       requests <- ref.get
@@ -231,7 +231,7 @@ class SearchSuite extends CatsEffectSuite:
 
   test("following alone sends the bearer token") {
     for
-      pair     <- client(Response(HttpStatus.Ok, resultsJson))
+      pair <- client(Response(HttpStatus.Ok, resultsJson))
       (ref, search) = pair
       _        <- search.search("cats", following = true)
       requests <- ref.get
@@ -243,9 +243,9 @@ class SearchSuite extends CatsEffectSuite:
   test("a 401 from search is an Http error") {
     val body = """{"error":"The access token is invalid"}"""
     for
-      pair     <- client(Response(HttpStatus.Unauthorized, body))
+      pair <- client(Response(HttpStatus.Unauthorized, body))
       search = pair._2
-      result   <- search.search("cats", resolve = true).attempt
+      result <- search.search("cats", resolve = true).attempt
     yield
       val error = apiError(result)
       assert(error.isUnauthorized, s"expected isUnauthorized, got $error")
@@ -259,9 +259,9 @@ class SearchSuite extends CatsEffectSuite:
       Map("Retry-After" -> "5")
     )
     for
-      pair     <- client(response)
+      pair <- client(response)
       search = pair._2
-      result   <- search.search("cats").attempt
+      result <- search.search("cats").attempt
     yield
       val error = apiError(result)
       assertEquals(error, ApiError.RateLimited(Some(5.seconds), Some("Too many requests")))
@@ -270,9 +270,9 @@ class SearchSuite extends CatsEffectSuite:
 
   test("a malformed success body becomes a Decode error") {
     for
-      pair     <- client(Response(HttpStatus.Ok, """{"accounts":"not-an-array"}"""))
+      pair <- client(Response(HttpStatus.Ok, """{"accounts":"not-an-array"}"""))
       search = pair._2
-      result   <- search.search("cats", kind = Some(SearchType.Statuses)).attempt
+      result <- search.search("cats", kind = Some(SearchType.Statuses)).attempt
     yield
       val error = apiError(result)
       assert(error.isInstanceOf[ApiError.Decode], s"got $error")
@@ -283,7 +283,7 @@ class SearchSuite extends CatsEffectSuite:
     val identity = new ~>[IO, IO]:
       def apply[A](fa: IO[A]): IO[A] = fa
     for
-      pair     <- client(Response(HttpStatus.Ok, resultsJson))
+      pair <- client(Response(HttpStatus.Ok, resultsJson))
       (ref, search) = pair
       result   <- search.mapK(identity).search("cats").attempt
       requests <- ref.get

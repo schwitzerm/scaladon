@@ -11,7 +11,7 @@ import ca.schwitzer.scaladon.http.{BearerToken, Host, HttpBackend, HttpMethod, R
 
 class CollectionsSuite extends CatsEffectSuite:
 
-  private val host = Host("code.party")
+  private val host  = Host("code.party")
   private val token = BearerToken("secret")
 
   private val accountJson: String =
@@ -83,10 +83,10 @@ class CollectionsSuite extends CatsEffectSuite:
 
   test("create posts the required name and the account_ids array, omitting absent options") {
     for
-      pair      <- recording(Response(HttpStatus.Ok, wrapped(collectionJson)))
+      pair <- recording(Response(HttpStatus.Ok, wrapped(collectionJson)))
       (ref, api) = pair
-      result    <- api.create("Excellent people", accountIds = List(Id("1"), Id("2")))
-      requests  <- ref.get
+      result   <- api.create("Excellent people", accountIds = List(Id("1"), Id("2")))
+      requests <- ref.get
     yield
       assertEquals(result.name, "Excellent people")
       assertEquals(result.itemCount, 2)
@@ -107,16 +107,16 @@ class CollectionsSuite extends CatsEffectSuite:
 
   test("create sends every option when it is present") {
     for
-      pair      <- recording(Response(HttpStatus.Ok, wrapped(collectionJson)))
+      pair <- recording(Response(HttpStatus.Ok, wrapped(collectionJson)))
       (ref, api) = pair
       _ <- api.create(
-             "Excellent people",
-             description = Some("Well worth following"),
-             language = Some("en"),
-             tagName = Some("#discovery"),
-             sensitive = Some(false),
-             discoverable = Some(true)
-           )
+        "Excellent people",
+        description = Some("Well worth following"),
+        language = Some("en"),
+        tagName = Some("#discovery"),
+        sensitive = Some(false),
+        discoverable = Some(true)
+      )
       requests <- ref.get
     yield
       val body = requests.head.body.flatMap(_.asObject).get
@@ -130,10 +130,10 @@ class CollectionsSuite extends CatsEffectSuite:
 
   test("update PATCHes only the options supplied") {
     for
-      pair      <- recording(Response(HttpStatus.Ok, wrapped(collectionJson)))
+      pair <- recording(Response(HttpStatus.Ok, wrapped(collectionJson)))
       (ref, api) = pair
-      result    <- api.update(Id("116131056935959117"), name = Some("Renamed"))
-      requests  <- ref.get
+      result   <- api.update(Id("116131056935959117"), name = Some("Renamed"))
+      requests <- ref.get
     yield
       assertEquals(result.name, "Excellent people")
       val request = requests.head
@@ -149,10 +149,10 @@ class CollectionsSuite extends CatsEffectSuite:
     val payload =
       s"""{"accounts":[$accountJson],"collection":$collectionJson}"""
     for
-      pair      <- recording(Response(HttpStatus.Ok, payload))
+      pair <- recording(Response(HttpStatus.Ok, payload))
       (ref, api) = pair
-      result    <- api.get(Id("116131056935959117"))
-      requests  <- ref.get
+      result   <- api.get(Id("116131056935959117"))
+      requests <- ref.get
     yield
       assertEquals(result.collection.id.value, "116131056935959117")
       assertEquals(result.collection.accountId.value, "113668893442515793")
@@ -167,10 +167,10 @@ class CollectionsSuite extends CatsEffectSuite:
 
   test("delete targets the collection path") {
     for
-      pair      <- recording(Response(HttpStatus.Ok, "{}"))
+      pair <- recording(Response(HttpStatus.Ok, "{}"))
       (ref, api) = pair
-      result    <- api.delete(Id("116131056935959117")).attempt
-      requests  <- ref.get
+      result   <- api.delete(Id("116131056935959117")).attempt
+      requests <- ref.get
     yield
       assertEquals(result, Right(()))
       val request = requests.head
@@ -181,10 +181,10 @@ class CollectionsSuite extends CatsEffectSuite:
 
   test("addItem posts the account id and decodes the wrapped item state") {
     for
-      pair      <- recording(Response(HttpStatus.Ok, wrappedItem("accepted")))
+      pair <- recording(Response(HttpStatus.Ok, wrappedItem("accepted")))
       (ref, api) = pair
-      result    <- api.addItem(Id("116131056935959117"), Id("112658193342215767"))
-      requests  <- ref.get
+      result   <- api.addItem(Id("116131056935959117"), Id("112658193342215767"))
+      requests <- ref.get
     yield
       assertEquals(result.state, CollectionItemState.Accepted)
       val request = requests.head
@@ -202,8 +202,8 @@ class CollectionsSuite extends CatsEffectSuite:
     for
       removedPair <- recording(Response(HttpStatus.Ok, "{}"))
       (removedRef, removed) = removedPair
-      _          <- removed.removeItem(Id("116131056935959117"), Id("116151066915353115"))
-      removedReq <- removedRef.get
+      _           <- removed.removeItem(Id("116131056935959117"), Id("116151066915353115"))
+      removedReq  <- removedRef.get
       revokedPair <- recording(Response(HttpStatus.Ok, "{}"))
       (revokedRef, revoked) = revokedPair
       _          <- revoked.revokeItem(Id("116131056935959117"), Id("116151066915353115"))
@@ -224,10 +224,10 @@ class CollectionsSuite extends CatsEffectSuite:
   test("forAccount lists the account's collections with limit and offset") {
     val payload = s"""{"collections":[$collectionJson]}"""
     for
-      pair      <- recording(Response(HttpStatus.Ok, payload))
+      pair <- recording(Response(HttpStatus.Ok, payload))
       (ref, api) = pair
-      result    <- api.forAccount(Id("113668893442515793"), limit = Some(20), offset = Some(40))
-      requests  <- ref.get
+      result   <- api.forAccount(Id("113668893442515793"), limit = Some(20), offset = Some(40))
+      requests <- ref.get
     yield
       assertEquals(result.map(_.name), List("Excellent people"))
       val request = requests.head
@@ -241,10 +241,10 @@ class CollectionsSuite extends CatsEffectSuite:
   test("inCollections lists the collections featuring the account without an empty query string") {
     val payload = s"""{"collections":[$collectionJson]}"""
     for
-      pair      <- recording(Response(HttpStatus.Ok, payload))
+      pair <- recording(Response(HttpStatus.Ok, payload))
       (ref, api) = pair
-      result    <- api.inCollections(Id("112658193342215767"))
-      requests  <- ref.get
+      result   <- api.inCollections(Id("112658193342215767"))
+      requests <- ref.get
     yield
       assertEquals(result.map(_.id.value), List("116131056935959117"))
       assertEquals(
@@ -257,9 +257,9 @@ class CollectionsSuite extends CatsEffectSuite:
     val unknown =
       s"""{"collection":${collectionJson.replace("\"state\": \"accepted\"", "\"state\": \"mystery\"")}}"""
     for
-      pair      <- recording(Response(HttpStatus.Ok, unknown))
-      (_, api)   = pair
-      result    <- api.create("Excellent people").attempt
+      pair <- recording(Response(HttpStatus.Ok, unknown))
+      (_, api) = pair
+      result <- api.create("Excellent people").attempt
     yield
       val error = apiError(result)
       assert(error.isInstanceOf[ApiError.Decode], s"got $error")
@@ -267,9 +267,9 @@ class CollectionsSuite extends CatsEffectSuite:
 
   test("a 404 raises a structured, non-retryable Http error") {
     for
-      pair      <- recording(Response(HttpStatus.NotFound, """{"error":"Record not found"}"""))
-      (_, api)   = pair
-      result    <- api.get(Id("42")).attempt
+      pair <- recording(Response(HttpStatus.NotFound, """{"error":"Record not found"}"""))
+      (_, api) = pair
+      result <- api.get(Id("42")).attempt
     yield
       val error = apiError(result)
       assert(error.isNotFound, s"expected isNotFound, got $error")
@@ -279,32 +279,29 @@ class CollectionsSuite extends CatsEffectSuite:
   test("a 429 becomes RateLimited with Retry-After") {
     for
       pair <- recording(
-                Response(HttpStatus(429), """{"error":"Too many requests"}""", Map("Retry-After" -> "5"))
-              )
-      (_, api) = pair
-      result   <- api.delete(Id("42")).attempt
-    yield
-      assertEquals(
-        apiError(result),
-        ApiError.RateLimited(Some(5.seconds), Some("Too many requests"))
+        Response(HttpStatus(429), """{"error":"Too many requests"}""", Map("Retry-After" -> "5"))
       )
+      (_, api) = pair
+      result <- api.delete(Id("42")).attempt
+    yield assertEquals(
+      apiError(result),
+      ApiError.RateLimited(Some(5.seconds), Some("Too many requests"))
+    )
   }
 
   test("a malformed success body becomes a Decode error") {
     for
-      pair      <- recording(Response(HttpStatus.Ok, """{"collection":{"id":"42"}}"""))
-      (_, api)   = pair
-      result    <- api.get(Id("42")).attempt
+      pair <- recording(Response(HttpStatus.Ok, """{"collection":{"id":"42"}}"""))
+      (_, api) = pair
+      result <- api.get(Id("42")).attempt
     yield assert(apiError(result).isInstanceOf[ApiError.Decode], s"got ${apiError(result)}")
   }
 
   test("an anonymous client fails authenticated collection calls without touching the network") {
     for
       calls <- Ref.of[IO, Int](0)
-      backend = HttpBackend.of[IO](_ =>
-                  calls.update(_ + 1).as(Response(HttpStatus.Ok, wrapped(collectionJson)))
-                )
-      api = Collections.live[IO](EndpointRunner.anonymous(backend, host))
+      backend = HttpBackend.of[IO](_ => calls.update(_ + 1).as(Response(HttpStatus.Ok, wrapped(collectionJson))))
+      api     = Collections.live[IO](EndpointRunner.anonymous(backend, host))
       result <- api.create("Excellent people").attempt
       sent   <- calls.get
     yield
@@ -317,9 +314,9 @@ class CollectionsSuite extends CatsEffectSuite:
       def apply[A](fa: IO[A]): IO[A] = fa
     val payload = s"""{"accounts":[$accountJson],"collection":$collectionJson}"""
     for
-      pair      <- recording(Response(HttpStatus.Ok, payload))
+      pair <- recording(Response(HttpStatus.Ok, payload))
       (_, api)   = pair
       translated = api.mapK(identity)
-      result    <- translated.get(Id("116131056935959117")).attempt
+      result <- translated.get(Id("116131056935959117")).attempt
     yield assertEquals(result.map(_.collection.name), Right("Excellent people"))
   }

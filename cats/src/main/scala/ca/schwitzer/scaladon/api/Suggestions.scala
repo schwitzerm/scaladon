@@ -8,9 +8,9 @@ import ca.schwitzer.scaladon.http.HttpMethod
 
 /** The "Suggestions" section: server-generated follow recommendations (v2, API version 9+).
   *
-  * The v2 shape is a list of [[ca.schwitzer.scaladon.domain.Suggestion]] values, each with the
-  * account and every reason it was suggested; the deprecated v1 shape (bare accounts) is not
-  * modelled, since the adapter targets the latest API only.
+  * The v2 shape is a list of [[ca.schwitzer.scaladon.domain.Suggestion]] values, each with the account and every reason
+  * it was suggested; the deprecated v1 shape (bare accounts) is not modelled, since the adapter targets the latest API
+  * only.
   */
 trait Suggestions[F[_]]:
 

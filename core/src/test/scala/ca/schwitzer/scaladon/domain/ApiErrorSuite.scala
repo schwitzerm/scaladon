@@ -61,7 +61,7 @@ class ApiErrorSuite extends FunSuite:
   }
 
   test("ApiException carries the message and no stack trace") {
-    val error   = ApiError.NotAuthenticated("/x")
+    val error     = ApiError.NotAuthenticated("/x")
     val exception = ApiException(error)
     assertEquals(exception.getMessage, error.message)
     assertEquals(exception.error, error)

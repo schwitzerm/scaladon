@@ -11,7 +11,7 @@ import ca.schwitzer.scaladon.http.{BearerToken, Host, HttpBackend, HttpMethod, R
 
 class NotificationsSuite extends CatsEffectSuite:
 
-  private val host = Host("code.party")
+  private val host  = Host("code.party")
   private val token = BearerToken("secret")
 
   private val accountJson: String =
@@ -104,18 +104,18 @@ class NotificationsSuite extends CatsEffectSuite:
   test("list repeats the bracketed array parameters and decodes every notification") {
     val payload = s"[$mentionJson,$followJson]"
     for
-      pair      <- recording(Response(HttpStatus.Ok, payload))
+      pair <- recording(Response(HttpStatus.Ok, payload))
       (ref, api) = pair
       result <- api.list(
-                  types = List("mention", "favourite"),
-                  excludeTypes = List("reblog"),
-                  accountId = Some(Id("971724")),
-                  supportedTypes = List("mention"),
-                  limit = Some(2),
-                  maxId = Some(Id("100")),
-                  sinceId = Some(Id("50")),
-                  minId = Some(Id("60"))
-                )
+        types = List("mention", "favourite"),
+        excludeTypes = List("reblog"),
+        accountId = Some(Id("971724")),
+        supportedTypes = List("mention"),
+        limit = Some(2),
+        maxId = Some(Id("100")),
+        sinceId = Some(Id("50")),
+        minId = Some(Id("60"))
+      )
       requests <- ref.get
     yield
       assertEquals(result.map(_.kind), List("mention", "follow"))
@@ -138,10 +138,10 @@ class NotificationsSuite extends CatsEffectSuite:
 
   test("list with no filters has no query string") {
     for
-      pair      <- recording(Response(HttpStatus.Ok, "[]"))
+      pair <- recording(Response(HttpStatus.Ok, "[]"))
       (ref, api) = pair
-      result    <- api.list()
-      requests  <- ref.get
+      result   <- api.list()
+      requests <- ref.get
     yield
       assertEquals(result, Nil)
       assertEquals(requests.head.url, "https://code.party/api/v1/notifications")
@@ -149,10 +149,10 @@ class NotificationsSuite extends CatsEffectSuite:
 
   test("get targets the notification path and decodes its status") {
     for
-      pair      <- recording(Response(HttpStatus.Ok, mentionJson))
+      pair <- recording(Response(HttpStatus.Ok, mentionJson))
       (ref, api) = pair
-      result    <- api.get(Id("34975861"))
-      requests  <- ref.get
+      result   <- api.get(Id("34975861"))
+      requests <- ref.get
     yield
       assertEquals(result.id.value, "34975861")
       assertEquals(result.kind, "mention")
@@ -166,10 +166,10 @@ class NotificationsSuite extends CatsEffectSuite:
 
   test("clear posts to the clear path with no body") {
     for
-      pair      <- recording(Response(HttpStatus.Ok, "{}"))
+      pair <- recording(Response(HttpStatus.Ok, "{}"))
       (ref, api) = pair
-      result    <- api.clear().attempt
-      requests  <- ref.get
+      result   <- api.clear().attempt
+      requests <- ref.get
     yield
       assertEquals(result, Right(()))
       val request = requests.head
@@ -194,9 +194,9 @@ class NotificationsSuite extends CatsEffectSuite:
          |  }
          |}""".stripMargin
     for
-      pair      <- recording(Response(HttpStatus.Ok, payload))
-      (_, api)   = pair
-      result    <- api.get(Id("40000001"))
+      pair <- recording(Response(HttpStatus.Ok, payload))
+      (_, api) = pair
+      result <- api.get(Id("40000001"))
     yield
       assertEquals(result.kind, "added_to_collection")
       assertEquals(result.collection.map(_.name), Some("Excellent people"))
@@ -218,9 +218,9 @@ class NotificationsSuite extends CatsEffectSuite:
          |  }
          |}""".stripMargin
     for
-      pair      <- recording(Response(HttpStatus.Ok, payload))
-      (_, api)   = pair
-      result    <- api.get(Id("40000002"))
+      pair <- recording(Response(HttpStatus.Ok, payload))
+      (_, api) = pair
+      result <- api.get(Id("40000002"))
     yield
       assertEquals(result.kind, "some_future_kind")
       assertEquals(result.fallback.map(_.title), Some("Something new happened"))
@@ -229,19 +229,19 @@ class NotificationsSuite extends CatsEffectSuite:
 
   test("a malformed success body becomes a Decode error") {
     for
-      pair      <- recording(Response(HttpStatus.Ok, """{"notifications":[]}"""))
-      (_, api)   = pair
-      result    <- api.list().attempt
+      pair <- recording(Response(HttpStatus.Ok, """{"notifications":[]}"""))
+      (_, api) = pair
+      result <- api.list().attempt
     yield assert(apiError(result).isInstanceOf[ApiError.Decode], s"got ${apiError(result)}")
   }
 
   test("a 429 becomes RateLimited with Retry-After and is retryable") {
     for
       pair <- recording(
-                Response(HttpStatus(429), """{"error":"Too many requests"}""", Map("Retry-After" -> "5"))
-              )
+        Response(HttpStatus(429), """{"error":"Too many requests"}""", Map("Retry-After" -> "5"))
+      )
       (_, api) = pair
-      result   <- api.get(Id("34975861")).attempt
+      result <- api.get(Id("34975861")).attempt
     yield
       val error = apiError(result)
       assertEquals(error, ApiError.RateLimited(Some(5.seconds), Some("Too many requests")))
@@ -302,10 +302,10 @@ class NotificationsSuite extends CatsEffectSuite:
 
   test("get passes supported_types so the server can attach a fallback") {
     for
-      pair      <- recording(Response(HttpStatus.Ok, mentionJson))
+      pair <- recording(Response(HttpStatus.Ok, mentionJson))
       (ref, api) = pair
-      result    <- api.get(Id("34975861"), supportedTypes = List("mention", "favourite"))
-      requests  <- ref.get
+      result   <- api.get(Id("34975861"), supportedTypes = List("mention", "favourite"))
+      requests <- ref.get
     yield
       assertEquals(result.id.value, "34975861")
       assertEquals(
@@ -317,15 +317,15 @@ class NotificationsSuite extends CatsEffectSuite:
 
   test("grouped repeats the v2 array filters and decodes the hoisted entities") {
     for
-      pair      <- recording(Response(HttpStatus.Ok, groupedJson))
+      pair <- recording(Response(HttpStatus.Ok, groupedJson))
       (ref, api) = pair
-      result    <- api.grouped(
-                     types = List("favourite", "follow"),
-                     excludeTypes = List("reblog"),
-                     supportedTypes = List("favourite"),
-                     limit = Some(20)
-                   )
-      requests  <- ref.get
+      result <- api.grouped(
+        types = List("favourite", "follow"),
+        excludeTypes = List("reblog"),
+        supportedTypes = List("favourite"),
+        limit = Some(20)
+      )
+      requests <- ref.get
     yield
       assertEquals(result.accounts.map(_.username), List("zsc"))
       assertEquals(result.statuses.map(_.id.value), List("103186126728896492"))
@@ -354,12 +354,12 @@ class NotificationsSuite extends CatsEffectSuite:
 
   test("group decodes page bounds, collection and fallback and passes supported_types") {
     for
-      pair     <- recording(Response(HttpStatus.Ok, singleGroupJson))
+      pair <- recording(Response(HttpStatus.Ok, singleGroupJson))
       (ref, api) = pair
-      result   <- api.group(
-                    "added_to_collection-116131056935959117-479001",
-                    supportedTypes = List("mention")
-                  )
+      result <- api.group(
+        "added_to_collection-116131056935959117-479001",
+        supportedTypes = List("mention")
+      )
       requests <- ref.get
     yield
       val group = result.notificationGroups.head
@@ -377,10 +377,10 @@ class NotificationsSuite extends CatsEffectSuite:
 
   test("dismissGroup posts to the group dismiss path with no body") {
     for
-      pair      <- recording(Response(HttpStatus.Ok, "{}"))
+      pair <- recording(Response(HttpStatus.Ok, "{}"))
       (ref, api) = pair
-      result    <- api.dismissGroup("favourite-103186126728896492-479000").attempt
-      requests  <- ref.get
+      result   <- api.dismissGroup("favourite-103186126728896492-479000").attempt
+      requests <- ref.get
     yield
       assertEquals(result, Right(()))
       val request = requests.head
@@ -395,10 +395,10 @@ class NotificationsSuite extends CatsEffectSuite:
 
   test("unreadCount reads the capped v2 count") {
     for
-      pair      <- recording(Response(HttpStatus.Ok, """{"count":42}"""))
+      pair <- recording(Response(HttpStatus.Ok, """{"count":42}"""))
       (ref, api) = pair
-      result    <- api.unreadCount()
-      requests  <- ref.get
+      result   <- api.unreadCount()
+      requests <- ref.get
     yield
       assertEquals(result.count, 42)
       assertEquals(requests.head.method, HttpMethod.GET)
@@ -409,10 +409,10 @@ class NotificationsSuite extends CatsEffectSuite:
   test("a v2 429 becomes RateLimited with Retry-After and is retryable") {
     for
       pair <- recording(
-                Response(HttpStatus(429), """{"error":"Too many requests"}""", Map("Retry-After" -> "5"))
-              )
+        Response(HttpStatus(429), """{"error":"Too many requests"}""", Map("Retry-After" -> "5"))
+      )
       (_, api) = pair
-      result   <- api.grouped().attempt
+      result <- api.grouped().attempt
     yield
       val error = apiError(result)
       assertEquals(error, ApiError.RateLimited(Some(5.seconds), Some("Too many requests")))
@@ -433,9 +433,9 @@ class NotificationsSuite extends CatsEffectSuite:
 
   test("a malformed v2 group body becomes a Decode error") {
     for
-      pair      <- recording(Response(HttpStatus.Ok, """{"notification_groups":[]}"""))
-      (_, api)   = pair
-      result    <- api.grouped().attempt
+      pair <- recording(Response(HttpStatus.Ok, """{"notification_groups":[]}"""))
+      (_, api) = pair
+      result <- api.grouped().attempt
     yield assert(apiError(result).isInstanceOf[ApiError.Decode], s"got ${apiError(result)}")
   }
 
@@ -443,9 +443,9 @@ class NotificationsSuite extends CatsEffectSuite:
     val identity = new ~>[IO, IO]:
       def apply[A](fa: IO[A]): IO[A] = fa
     for
-      pair      <- recording(Response(HttpStatus.Ok, mentionJson))
+      pair <- recording(Response(HttpStatus.Ok, mentionJson))
       (_, api)   = pair
       translated = api.mapK(identity)
-      result    <- translated.get(Id("34975861")).attempt
+      result <- translated.get(Id("34975861")).attempt
     yield assertEquals(result.map(_.kind), Right("mention"))
   }

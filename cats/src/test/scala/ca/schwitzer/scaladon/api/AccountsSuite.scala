@@ -6,19 +6,12 @@ import munit.CatsEffectSuite
 import java.time.Instant
 import scala.concurrent.duration.*
 
-import ca.schwitzer.scaladon.domain.{
-  AccountStateError,
-  ApiError,
-  ApiException,
-  HttpStatus,
-  Id,
-  Visibility
-}
+import ca.schwitzer.scaladon.domain.{AccountStateError, ApiError, ApiException, HttpStatus, Id, Visibility}
 import ca.schwitzer.scaladon.http.{BearerToken, Host, HttpBackend, HttpMethod, Request, Response}
 
 class AccountsSuite extends CatsEffectSuite:
 
-  private val host = Host("code.party")
+  private val host  = Host("code.party")
   private val token = BearerToken("secret")
 
   private val accountJson: String =
@@ -141,9 +134,9 @@ class AccountsSuite extends CatsEffectSuite:
        |  "reblogged": false
        |}""".stripMargin
 
-  private val accountList: String = s"[$accountJson]"
+  private val accountList: String      = s"[$accountJson]"
   private val relationshipList: String = s"[$relationshipJson]"
-  private val statusList: String = s"[$statusJson]"
+  private val statusList: String       = s"[$statusJson]"
 
   private def recordingBackend(response: Response): IO[(Ref[IO, List[Request]], HttpBackend[IO])] =
     Ref.of[IO, List[Request]](Nil).map { ref =>
@@ -162,7 +155,7 @@ class AccountsSuite extends CatsEffectSuite:
 
   test("verifyCredentials targets the path without the 5.0 query by default and decodes source/state") {
     for
-      pair       <- accounts(Response(HttpStatus.Ok, credentialJson))
+      pair <- accounts(Response(HttpStatus.Ok, credentialJson))
       (ref, api) = pair
       credential <- api.verifyCredentials()
       requests   <- ref.get
@@ -183,7 +176,7 @@ class AccountsSuite extends CatsEffectSuite:
 
   test("verifyCredentials sends allow_nonfunctional=true only when requested") {
     for
-      pair     <- accounts(Response(HttpStatus.Ok, credentialJson))
+      pair <- accounts(Response(HttpStatus.Ok, credentialJson))
       (ref, api) = pair
       _        <- api.verifyCredentials(allowNonfunctional = true)
       requests <- ref.get
@@ -195,7 +188,7 @@ class AccountsSuite extends CatsEffectSuite:
 
   test("fetch is public, decodes the current account shape and recurses into moved") {
     for
-      pair     <- accounts(Response(HttpStatus.Ok, accountJson))
+      pair <- accounts(Response(HttpStatus.Ok, accountJson))
       (ref, api) = pair
       account  <- api.fetch(Id("23634"))
       requests <- ref.get
@@ -218,20 +211,20 @@ class AccountsSuite extends CatsEffectSuite:
 
   test("statuses encodes pagination and every exclude flag") {
     for
-      pair     <- accounts(Response(HttpStatus.Ok, statusList))
+      pair <- accounts(Response(HttpStatus.Ok, statusList))
       (ref, api) = pair
       statuses <- api.statuses(
-                    Id("23634"),
-                    maxId = Some(Id("100")),
-                    sinceId = Some(Id("50")),
-                    minId = Some(Id("10")),
-                    limit = Some(5),
-                    onlyMedia = Some(true),
-                    excludeReplies = Some(true),
-                    excludeReblogs = Some(true),
-                    pinned = Some(true),
-                    tagged = Some("scala")
-                  )
+        Id("23634"),
+        maxId = Some(Id("100")),
+        sinceId = Some(Id("50")),
+        minId = Some(Id("10")),
+        limit = Some(5),
+        onlyMedia = Some(true),
+        excludeReplies = Some(true),
+        excludeReblogs = Some(true),
+        pinned = Some(true),
+        tagged = Some("scala")
+      )
       requests <- ref.get
     yield
       assertEquals(statuses.map(_.id.value), List("42"))
@@ -246,11 +239,11 @@ class AccountsSuite extends CatsEffectSuite:
 
   test("followers and following page through accounts") {
     for
-      pair       <- accounts(Response(HttpStatus.Ok, accountList))
+      pair <- accounts(Response(HttpStatus.Ok, accountList))
       (ref, api) = pair
-      followers  <- api.followers(Id("1"), limit = Some(2), maxId = Some(Id("9")))
-      following  <- api.following(Id("1"), sinceId = Some(Id("7")))
-      requests   <- ref.get
+      followers <- api.followers(Id("1"), limit = Some(2), maxId = Some(Id("9")))
+      following <- api.following(Id("1"), sinceId = Some(Id("7")))
+      requests  <- ref.get
     yield
       assertEquals(followers.map(_.id.value), List("23634"))
       assertEquals(following.map(_.id.value), List("23634"))
@@ -266,15 +259,15 @@ class AccountsSuite extends CatsEffectSuite:
 
   test("follow posts optional form fields, including repeated languages[]") {
     for
-      pair         <- accounts(Response(HttpStatus.Ok, relationshipJson))
-      (ref, api)   = pair
+      pair <- accounts(Response(HttpStatus.Ok, relationshipJson))
+      (ref, api) = pair
       relationship <- api.follow(
-                        Id("3"),
-                        reblogs = Some(false),
-                        notify = Some(true),
-                        languages = List("en", "de")
-                      )
-      requests     <- ref.get
+        Id("3"),
+        reblogs = Some(false),
+        notify = Some(true),
+        languages = List("en", "de")
+      )
+      requests <- ref.get
     yield
       val request = requests.head
       assertEquals(request.method, HttpMethod.POST)
@@ -297,7 +290,7 @@ class AccountsSuite extends CatsEffectSuite:
 
   test("unfollow, block, unblock and unmute post to their action paths") {
     for
-      pair     <- accounts(Response(HttpStatus.Ok, relationshipJson))
+      pair <- accounts(Response(HttpStatus.Ok, relationshipJson))
       (ref, api) = pair
       _        <- api.unfollow(Id("3"))
       _        <- api.block(Id("3"))
@@ -319,7 +312,7 @@ class AccountsSuite extends CatsEffectSuite:
 
   test("mute encodes notifications and duration in seconds") {
     for
-      pair     <- accounts(Response(HttpStatus.Ok, relationshipJson))
+      pair <- accounts(Response(HttpStatus.Ok, relationshipJson))
       (ref, api) = pair
       _        <- api.mute(Id("3"), notifications = Some(false), duration = Some(10.minutes))
       requests <- ref.get
@@ -331,8 +324,8 @@ class AccountsSuite extends CatsEffectSuite:
 
   test("relationships repeats id[] and decodes every relationship") {
     for
-      pair          <- accounts(Response(HttpStatus.Ok, relationshipList))
-      (ref, api)    = pair
+      pair <- accounts(Response(HttpStatus.Ok, relationshipList))
+      (ref, api) = pair
       relationships <- api.relationships(List(Id("1"), Id("2")))
       requests      <- ref.get
     yield
@@ -386,7 +379,7 @@ class AccountsSuite extends CatsEffectSuite:
     for
       calls <- Ref.of[IO, Int](0)
       http = HttpBackend.of[IO](_ => calls.update(_ + 1).as(Response(HttpStatus.Ok, credentialJson)))
-      api = Accounts.live[IO](EndpointRunner.anonymous(http, host))
+      api  = Accounts.live[IO](EndpointRunner.anonymous(http, host))
       result <- api.verifyCredentials().attempt
       sent   <- calls.get
     yield

@@ -34,10 +34,10 @@ import ca.schwitzer.scaladon.http.{BearerToken, Host, HttpBackend}
 
 /** The client, parameterised by its effect.
   *
-  * It is intentionally a plain value: all namespaces close over nothing mutable, so the client can
-  * be shared, transformed, and tested. Expected failures are raised as `ApiException` inside `F`;
-  * `attemptApi` recovers them as values. Every namespace the v12 adapter supports is present;
-  * adding another means a field here plus its wiring in both constructors and `mapK`.
+  * It is intentionally a plain value: all namespaces close over nothing mutable, so the client can be shared,
+  * transformed, and tested. Expected failures are raised as `ApiException` inside `F`; `attemptApi` recovers them as
+  * values. Every namespace the v12 adapter supports is present; adding another means a field here plus its wiring in
+  * both constructors and `mapK`.
   */
 final case class Mastodon[F[_]](
     statuses: Statuses[F],

@@ -28,14 +28,14 @@ import ca.schwitzer.scaladon.http.{HttpBackend, HttpMethod, Multipart, Request, 
 
 /** The http4s interpreter of [[HttpBackend]].
   *
-  * http4s is the client library of the Cats Effect ecosystem (cats-effect + fs2), and ember is its
-  * pure, effect-native backend. This is the only package in the project that knows a concrete HTTP
-  * library; everything above `HttpBackend` stays transport-agnostic.
+  * http4s is the client library of the Cats Effect ecosystem (cats-effect + fs2), and ember is its pure, effect-native
+  * backend. This is the only package in the project that knows a concrete HTTP library; everything above `HttpBackend`
+  * stays transport-agnostic.
   *
-  * `Async` is required here — not on the algebras — because ember needs it for connection
-  * management and response streaming, while the pure layers only map (`Applicative`). Keeping the
-  * algebras weak is what allows `mapK` to translate them to effects without an `Async` instance
-  * (notably `Future`, which has none) — see `translation.FutureTranslation`.
+  * `Async` is required here — not on the algebras — because ember needs it for connection management and response
+  * streaming, while the pure layers only map (`Applicative`). Keeping the algebras weak is what allows `mapK` to
+  * translate them to effects without an `Async` instance (notably `Future`, which has none) — see
+  * `translation.FutureTranslation`.
   */
 object Http4sBackend:
 
@@ -55,9 +55,7 @@ object Http4sBackend:
   private def toHttp4sRequest[F[_]](request: Request): Either[Throwable, Http4sRequest[F]] =
     Uri
       .fromString(request.url)
-      .leftMap(failure =>
-        new IllegalArgumentException(s"Invalid URL '${request.url}': ${failure.message}")
-      )
+      .leftMap(failure => new IllegalArgumentException(s"Invalid URL '${request.url}': ${failure.message}"))
       .flatMap { uri =>
         val headers = request.headers.foldLeft(Headers.empty) { case (acc, (name, value)) =>
           acc.put(Header.Raw(CIString(name), value))
@@ -96,8 +94,8 @@ object Http4sBackend:
       Response(HttpStatus(response.status.code), body, headers)
     }
 
-  /** A fresh boundary for every encoding: a fixed value lets crafted upload bytes collide with the
-    * framing, so the boundary is an encoding property, not part of the `Multipart` value.
+  /** A fresh boundary for every encoding: a fixed value lets crafted upload bytes collide with the framing, so the
+    * boundary is an encoding property, not part of the `Multipart` value.
     */
   private def freshBoundary: String = s"----scaladon-${UUID.randomUUID()}"
 
@@ -115,8 +113,8 @@ object Http4sBackend:
           )
         )
       case None =>
-        val boundary = freshBoundary
-        val out = new ByteArrayOutputStream()
+        val boundary                   = freshBoundary
+        val out                        = new ByteArrayOutputStream()
         def write(value: String): Unit = out.write(value.getBytes(StandardCharsets.UTF_8))
         multipart.parts.foreach { part =>
           write(s"--$boundary\r\n")

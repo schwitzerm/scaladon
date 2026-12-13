@@ -8,14 +8,13 @@ import ca.schwitzer.scaladon.http.HttpMethod
 
 /** The "Notifications" section: the v1 list/get/clear surface plus the grouped v2 endpoints.
   *
-  * `supportedTypes` is what opts a client into [[ca.schwitzer.scaladon.domain.NotificationFallback]]:
-  * it names the kinds the client renders itself, and the server fills `fallback` for every other
-  * kind it can describe. On the v1 endpoints it applies to `list` and `get`; on v2 it applies to
-  * `grouped` and `group`.
+  * `supportedTypes` is what opts a client into [[ca.schwitzer.scaladon.domain.NotificationFallback]]: it names the
+  * kinds the client renders itself, and the server fills `fallback` for every other kind it can describe. On the v1
+  * endpoints it applies to `list` and `get`; on v2 it applies to `grouped` and `group`.
   *
   * The v2 page is deduplicated: `accounts` and `statuses` are hoisted into
-  * [[ca.schwitzer.scaladon.domain.GroupedNotifications]], and each
-  * [[ca.schwitzer.scaladon.domain.NotificationGroup]] references them by id.
+  * [[ca.schwitzer.scaladon.domain.GroupedNotifications]], and each [[ca.schwitzer.scaladon.domain.NotificationGroup]]
+  * references them by id.
   */
 trait Notifications[F[_]]:
 

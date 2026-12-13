@@ -5,10 +5,9 @@ import scala.util.control.NoStackTrace
 
 /** Every way an API call can fail, as structured data.
   *
-  * The cases exist to be branched on: authentication, a missing record, rate limiting and a
-  * malformed response need different caller action. HTTP statuses that do not deserve their own
-  * case stay in [[ApiError.Http]] with the status as a value, so the model does not grow a case per
-  * RFC number.
+  * The cases exist to be branched on: authentication, a missing record, rate limiting and a malformed response need
+  * different caller action. HTTP statuses that do not deserve their own case stay in [[ApiError.Http]] with the status
+  * as a value, so the model does not grow a case per RFC number.
   */
 enum ApiError:
 
@@ -38,16 +37,16 @@ enum ApiError:
     case RateLimited(retryAfter, detail) =>
       val wait = retryAfter.fold("")(value => s" (retry after ${value.toSeconds}s)")
       s"HTTP 429, rate limited$wait" + detail.filter(_.nonEmpty).fold("")(m => s": $m")
-    case Decode(detail)        => s"Could not decode response: $detail"
+    case Decode(detail)         => s"Could not decode response: $detail"
     case NotAuthenticated(path) => s"No access token configured for $path"
 
   /** Whether repeating the same request could succeed. Useful for retry/backoff policies. */
   def retryable: Boolean = this match
-    case Transport(_)             => true
-    case RateLimited(_, _)        => true
-    case Http(status, _, _)       => status.code >= 500 || status.code == 408
-    case Decode(_)                => false
-    case NotAuthenticated(_)      => false
+    case Transport(_)        => true
+    case RateLimited(_, _)   => true
+    case Http(status, _, _)  => status.code >= 500 || status.code == 408
+    case Decode(_)           => false
+    case NotAuthenticated(_) => false
 
   def isNotFound: Boolean = this match
     case Http(status, _, _) => status.code == 404
@@ -70,10 +69,9 @@ object ApiError:
 
 /** The single exception type the client raises.
   *
-  * One channel: every expected failure is raised inside `F` (so `timeout`, `retry`,
-  * `handleErrorWith` and `guarantee` compose). The payload is the pure [[ApiError]] ADT, so callers
-  * who want values use `.attempt` and match, or `attemptApi`. No stack trace is captured: these are
-  * expected outcomes, not defects.
+  * One channel: every expected failure is raised inside `F` (so `timeout`, `retry`, `handleErrorWith` and `guarantee`
+  * compose). The payload is the pure [[ApiError]] ADT, so callers who want values use `.attempt` and match, or
+  * `attemptApi`. No stack trace is captured: these are expected outcomes, not defects.
   */
 final case class ApiException(error: ApiError)
     extends RuntimeException(error.message, error.underlying.orNull)

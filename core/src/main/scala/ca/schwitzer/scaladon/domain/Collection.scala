@@ -4,15 +4,15 @@ import java.time.Instant
 
 /** A hashtag in the minimal shape Collections embed.
   *
-  * Same rationale as [[Account]]: only the fields this adapter consumes are modelled, so the older
-  * 2017 tag shape does not force itself on the new surface.
+  * Same rationale as [[Account]]: only the fields this adapter consumes are modelled, so the older 2017 tag shape does
+  * not force itself on the new surface.
   */
 final case class ShallowTag(name: String, url: String)
 
 /** Consent state of an account featured in a [[Collection]].
   *
-  * An enum with a total `fromWire` instead of a `String`, matching [[Visibility]]:
-  * unknown values fail decoding loudly rather than leaking an unhandled string into callers.
+  * An enum with a total `fromWire` instead of a `String`, matching [[Visibility]]: unknown values fail decoding loudly
+  * rather than leaking an unhandled string into callers.
   */
 enum CollectionItemState:
   case Pending, Accepted, Rejected, Revoked
@@ -44,9 +44,9 @@ final case class CollectionItem(
 
 /** A curated list of accounts a user recommends to others (Mastodon 4.6+, API version 10).
   *
-  * `url` and `language` are nullable on the wire, and an empty `description` is normalised to
-  * `None` in the codec. `items` carries the embedded [[CollectionItem]]s; `itemCount` is the
-  * server's total and can differ from `items.length` when the server trims the page.
+  * `url` and `language` are nullable on the wire, and an empty `description` is normalised to `None` in the codec.
+  * `items` carries the embedded [[CollectionItem]]s; `itemCount` is the server's total and can differ from
+  * `items.length` when the server trims the page.
   */
 final case class Collection(
     id: Id,
@@ -66,7 +66,7 @@ final case class Collection(
     updatedAt: Instant
 )
 
-/** `GET /api/v1/collections/:id` answers with the owner plus every featured account alongside the
-  * Collection, so the caller does not have to resolve each `account_id` separately.
+/** `GET /api/v1/collections/:id` answers with the owner plus every featured account alongside the Collection, so the
+  * caller does not have to resolve each `account_id` separately.
   */
 final case class CollectionWithAccounts(accounts: List[Account], collection: Collection)

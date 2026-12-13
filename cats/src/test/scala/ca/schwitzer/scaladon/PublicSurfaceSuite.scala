@@ -7,14 +7,7 @@ import munit.CatsEffectSuite
 import ca.schwitzer.scaladon.api.{Endpoint, EndpointRunner, attemptApi}
 import ca.schwitzer.scaladon.codec.Codecs.given
 import ca.schwitzer.scaladon.domain.{ApiError, HttpStatus, Id}
-import ca.schwitzer.scaladon.http.{
-  BearerToken,
-  Host,
-  HttpBackend,
-  HttpMethod,
-  Request,
-  Response
-}
+import ca.schwitzer.scaladon.http.{BearerToken, Host, HttpBackend, HttpMethod, Request, Response}
 import ca.schwitzer.scaladon.instances.given
 
 /** The documented Cats entry points, exercised as a user would use them. */
@@ -40,9 +33,9 @@ class PublicSurfaceSuite extends CatsEffectSuite:
 
   test("Mastodon.live sends the bearer token and decodes an authenticated response") {
     for
-      pair     <- recording(Response(HttpStatus.Ok, userInfoJson))
+      pair <- recording(Response(HttpStatus.Ok, userInfoJson))
       (ref, backend) = pair
-      client   = Mastodon.live(backend, host, token)
+      client         = Mastodon.live(backend, host, token)
       info     <- client.oauth.userinfo
       requests <- ref.get
     yield

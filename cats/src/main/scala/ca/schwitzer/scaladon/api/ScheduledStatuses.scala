@@ -10,18 +10,17 @@ import ca.schwitzer.scaladon.http.HttpMethod
 
 /** The "Scheduled statuses" section (`/api/v1/scheduled_statuses`), as an algebra of values.
   *
-  * A scheduled status is the server-side copy of a `POST /api/v1/statuses` whose `scheduled_at` was
-  * in the future. It can be listed with cursor pagination, read, moved to a new time, or cancelled;
-  * its contents cannot be edited — cancel and schedule again for that. `reschedule` sends form data
-  * because the API documents `scheduled_at` as a form parameter, not a JSON body. `F` is the
-  * effect; failures are raised as `ApiException(ApiError)`.
+  * A scheduled status is the server-side copy of a `POST /api/v1/statuses` whose `scheduled_at` was in the future. It
+  * can be listed with cursor pagination, read, moved to a new time, or cancelled; its contents cannot be edited —
+  * cancel and schedule again for that. `reschedule` sends form data because the API documents `scheduled_at` as a form
+  * parameter, not a JSON body. `F` is the effect; failures are raised as `ApiException(ApiError)`.
   */
 trait ScheduledStatuses[F[_]]:
 
   /** `GET /api/v1/scheduled_statuses` (`read:statuses`), newest first.
     *
-    * `maxId` is an exclusive upper bound, `sinceId` and `minId` lower bounds; `limit` is capped by
-    * the server (40). Passing nothing sends no query string at all.
+    * `maxId` is an exclusive upper bound, `sinceId` and `minId` lower bounds; `limit` is capped by the server (40).
+    * Passing nothing sends no query string at all.
     */
   def list(
       maxId: Option[Id] = None,
@@ -35,8 +34,8 @@ trait ScheduledStatuses[F[_]]:
 
   /** `PUT /api/v1/scheduled_statuses/{id}` (`write:statuses`) with `scheduled_at` as form data.
     *
-    * The server requires the new time to be at least five minutes in the future; that rule stays
-    * with the server and surfaces as `ApiError.Http(422, …)` rather than being re-implemented here.
+    * The server requires the new time to be at least five minutes in the future; that rule stays with the server and
+    * surfaces as `ApiError.Http(422, …)` rather than being re-implemented here.
     */
   def reschedule(id: Id, scheduledAt: Instant): F[ScheduledStatus]
 

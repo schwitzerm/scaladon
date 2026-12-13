@@ -97,10 +97,10 @@ class TrendsSuite extends CatsEffectSuite:
 
   test("tags targets /api/v1/trends/tags anonymously and decodes history counts") {
     for
-      pair      <- recording(Response(HttpStatus.Ok, tagsJson))
+      pair <- recording(Response(HttpStatus.Ok, tagsJson))
       (ref, api) = pair
-      result    <- api.tags(limit = Some(20), offset = Some(40))
-      requests  <- ref.get
+      result   <- api.tags(limit = Some(20), offset = Some(40))
+      requests <- ref.get
     yield
       val tag = result.head
       assertEquals(tag.name, "hola")
@@ -114,10 +114,10 @@ class TrendsSuite extends CatsEffectSuite:
 
   test("statuses targets /api/v1/trends/statuses and builds no query string when unpaginated") {
     for
-      pair      <- recording(Response(HttpStatus.Ok, statusesJson))
+      pair <- recording(Response(HttpStatus.Ok, statusesJson))
       (ref, api) = pair
-      result    <- api.statuses()
-      requests  <- ref.get
+      result   <- api.statuses()
+      requests <- ref.get
     yield
       assertEquals(result.map(_.id.value), List("108910940413327534"))
       val request = requests.head
@@ -128,10 +128,10 @@ class TrendsSuite extends CatsEffectSuite:
 
   test("links targets /api/v1/trends/links and decodes the preview card fields plus history") {
     for
-      pair      <- recording(Response(HttpStatus.Ok, linksJson))
+      pair <- recording(Response(HttpStatus.Ok, linksJson))
       (ref, api) = pair
-      result    <- api.links(offset = Some(10))
-      requests  <- ref.get
+      result   <- api.links(offset = Some(10))
+      requests <- ref.get
     yield
       val link = result.head
       assertEquals(link.url, "https://example.com/vote")
@@ -147,9 +147,9 @@ class TrendsSuite extends CatsEffectSuite:
 
   test("a 404 when trends are disabled is a structured, non-retryable Http error") {
     for
-      pair    <- recording(Response(HttpStatus.NotFound, """{"error":"Record not found"}"""))
+      pair <- recording(Response(HttpStatus.NotFound, """{"error":"Record not found"}"""))
       (_, api) = pair
-      result  <- api.tags().attempt
+      result <- api.tags().attempt
     yield
       val error = apiError(result)
       assert(error.isNotFound, s"expected isNotFound, got $error")
@@ -159,30 +159,29 @@ class TrendsSuite extends CatsEffectSuite:
   test("a 429 becomes RateLimited with Retry-After") {
     for
       pair <- recording(
-                Response(HttpStatus(429), """{"error":"Too many requests"}""", Map("Retry-After" -> "5"))
-              )
-      (_, api) = pair
-      result   <- api.statuses().attempt
-    yield
-      assertEquals(
-        apiError(result),
-        ApiError.RateLimited(Some(5.seconds), Some("Too many requests"))
+        Response(HttpStatus(429), """{"error":"Too many requests"}""", Map("Retry-After" -> "5"))
       )
+      (_, api) = pair
+      result <- api.statuses().attempt
+    yield assertEquals(
+      apiError(result),
+      ApiError.RateLimited(Some(5.seconds), Some("Too many requests"))
+    )
   }
 
   test("a malformed success body becomes a Decode error") {
     for
-      pair    <- recording(Response(HttpStatus.Ok, """{"tags":[]}"""))
+      pair <- recording(Response(HttpStatus.Ok, """{"tags":[]}"""))
       (_, api) = pair
-      result  <- api.tags().attempt
+      result <- api.tags().attempt
     yield assert(apiError(result).isInstanceOf[ApiError.Decode], s"got ${apiError(result)}")
   }
 
   test("an empty result decodes to an empty list") {
     for
-      pair    <- recording(Response(HttpStatus.Ok, "[]"))
+      pair <- recording(Response(HttpStatus.Ok, "[]"))
       (_, api) = pair
-      result  <- api.links()
+      result <- api.links()
     yield assertEquals(result, Nil)
   }
 
@@ -190,10 +189,10 @@ class TrendsSuite extends CatsEffectSuite:
     val identity = new ~>[IO, IO]:
       def apply[A](fa: IO[A]): IO[A] = fa
     for
-      pair      <- recording(Response(HttpStatus.Ok, tagsJson))
+      pair <- recording(Response(HttpStatus.Ok, tagsJson))
       (ref, api) = pair
-      result    <- api.mapK(identity).tags().attempt
-      requests  <- ref.get
+      result   <- api.mapK(identity).tags().attempt
+      requests <- ref.get
     yield
       assertEquals(result.map(_.map(_.name)), Right(List("hola")))
       assertEquals(requests.map(_.url), List("https://code.party/api/v1/trends/tags"))

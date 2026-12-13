@@ -24,7 +24,7 @@ import ca.schwitzer.scaladon.http.{BearerToken, Host, HttpBackend, HttpMethod, R
 
 class StatusesSuite extends CatsEffectSuite:
 
-  private val host = Host("code.party")
+  private val host  = Host("code.party")
   private val token = BearerToken("secret")
 
   private val statusJson: String =
@@ -121,8 +121,8 @@ class StatusesSuite extends CatsEffectSuite:
   private val statusWithCardJson: String =
     statusJson.replace("\"reblog\": null,", s"\"reblog\": null,\n  \"card\": $cardJson,")
 
-  /** The `DELETE /api/v1/statuses/:id` answer: the deleted status plus its source `text` and poll
-    * (2.9.0 delete-and-redraft). `poll` is not modelled yet, so decoding must ignore it.
+  /** The `DELETE /api/v1/statuses/:id` answer: the deleted status plus its source `text` and poll (2.9.0
+    * delete-and-redraft). `poll` is not modelled yet, so decoding must ignore it.
     */
   private val redraftJson: String =
     """{
@@ -200,7 +200,7 @@ class StatusesSuite extends CatsEffectSuite:
 
   test("fetch targets the public status path and sends no token") {
     for
-      pair     <- client(Response(HttpStatus.Ok, statusJson))
+      pair <- client(Response(HttpStatus.Ok, statusJson))
       (ref, mastodon) = pair
       result   <- mastodon.statuses.fetch(Id("42")).attempt
       requests <- ref.get
@@ -214,7 +214,7 @@ class StatusesSuite extends CatsEffectSuite:
 
   test("post sends a JSON body with absent options omitted, never null") {
     for
-      pair     <- client(Response(HttpStatus.Ok, statusJson))
+      pair <- client(Response(HttpStatus.Ok, statusJson))
       (ref, mastodon) = pair
       _        <- mastodon.statuses.post("hello", Visibility.Private)
       requests <- ref.get
@@ -232,14 +232,14 @@ class StatusesSuite extends CatsEffectSuite:
 
   test("post includes options when they are present") {
     for
-      pair     <- client(Response(HttpStatus.Ok, statusJson))
+      pair <- client(Response(HttpStatus.Ok, statusJson))
       (ref, mastodon) = pair
-      _        <- mastodon.statuses.post(
-                    "reply",
-                    Visibility.Direct,
-                    inReplyToId = Some(Id("9")),
-                    spoilerText = Some("cw")
-                  )
+      _ <- mastodon.statuses.post(
+        "reply",
+        Visibility.Direct,
+        inReplyToId = Some(Id("9")),
+        spoilerText = Some("cw")
+      )
       requests <- ref.get
     yield
       val body = requests.head.body.flatMap(_.asObject).get
@@ -249,20 +249,23 @@ class StatusesSuite extends CatsEffectSuite:
 
   test("a 404 raises a structured, non-retryable Http error with the server message") {
     for
-      pair   <- client(Response(HttpStatus.NotFound, """{"error":"Record not found"}"""))
+      pair <- client(Response(HttpStatus.NotFound, """{"error":"Record not found"}"""))
       mastodon = pair._2
       result <- mastodon.statuses.fetch(Id("42")).attempt
     yield
       val error = apiError(result)
       assert(error.isNotFound, s"expected isNotFound, got $error")
       assertEquals(error.retryable, false)
-      assertEquals(error, ApiError.Http(HttpStatus.NotFound, Some("Record not found"), """{"error":"Record not found"}"""))
+      assertEquals(
+        error,
+        ApiError.Http(HttpStatus.NotFound, Some("Record not found"), """{"error":"Record not found"}""")
+      )
       assertEquals(error.message, "HTTP 404: Record not found")
   }
 
   test("a 401 is identifiable as an authorization failure") {
     for
-      pair   <- client(Response(HttpStatus.Unauthorized, """{"error":"The access token is invalid"}"""))
+      pair <- client(Response(HttpStatus.Unauthorized, """{"error":"The access token is invalid"}"""))
       mastodon = pair._2
       result <- mastodon.statuses.delete(Id("42")).attempt
     yield
@@ -273,12 +276,19 @@ class StatusesSuite extends CatsEffectSuite:
 
   test("a 422 keeps the validation message") {
     for
-      pair   <- client(Response(HttpStatus(422), """{"error":"Validation failed: Text can't be blank"}"""))
+      pair <- client(Response(HttpStatus(422), """{"error":"Validation failed: Text can't be blank"}"""))
       mastodon = pair._2
       result <- mastodon.statuses.post("").attempt
     yield
       val error = apiError(result)
-      assertEquals(error, ApiError.Http(HttpStatus(422), Some("Validation failed: Text can't be blank"), """{"error":"Validation failed: Text can't be blank"}"""))
+      assertEquals(
+        error,
+        ApiError.Http(
+          HttpStatus(422),
+          Some("Validation failed: Text can't be blank"),
+          """{"error":"Validation failed: Text can't be blank"}"""
+        )
+      )
   }
 
   test("a 429 becomes RateLimited with Retry-After and is retryable") {
@@ -288,7 +298,7 @@ class StatusesSuite extends CatsEffectSuite:
       Map("Retry-After" -> "5")
     )
     for
-      pair   <- client(response)
+      pair <- client(response)
       mastodon = pair._2
       result <- mastodon.statuses.fetch(Id("42")).attempt
     yield
@@ -299,7 +309,7 @@ class StatusesSuite extends CatsEffectSuite:
 
   test("a 5xx is retryable") {
     for
-      pair   <- client(Response(HttpStatus(503), ""))
+      pair <- client(Response(HttpStatus(503), ""))
       mastodon = pair._2
       result <- mastodon.statuses.fetch(Id("42")).attempt
     yield assertEquals(apiError(result).retryable, true)
@@ -307,7 +317,7 @@ class StatusesSuite extends CatsEffectSuite:
 
   test("a malformed success body becomes a non-retryable Decode error") {
     for
-      pair   <- client(Response(HttpStatus.Ok, """{"id":"42"}"""))
+      pair <- client(Response(HttpStatus.Ok, """{"id":"42"}"""))
       mastodon = pair._2
       result <- mastodon.statuses.fetch(Id("42")).attempt
     yield
@@ -319,7 +329,7 @@ class StatusesSuite extends CatsEffectSuite:
   test("an anonymous client fails authenticated calls without touching the network") {
     for
       calls <- Ref.of[IO, Int](0)
-      http = HttpBackend.of[IO](_ => calls.update(_ + 1).as(Response(HttpStatus.Ok, statusJson)))
+      http      = HttpBackend.of[IO](_ => calls.update(_ + 1).as(Response(HttpStatus.Ok, statusJson)))
       anonymous = Mastodon.anonymous(http, host)
       result <- anonymous.statuses.delete(Id("42")).attempt
       sent   <- calls.get
@@ -329,7 +339,7 @@ class StatusesSuite extends CatsEffectSuite:
   }
 
   test("a transport failure is wrapped as Transport and is retryable") {
-    val boom = new RuntimeException("connection refused")
+    val boom    = new RuntimeException("connection refused")
     val failing = HttpBackend.of[IO](_ => IO.raiseError(boom))
     Mastodon.live(failing, host, token).statuses.fetch(Id("1")).attempt.map { result =>
       apiError(result) match
@@ -341,7 +351,7 @@ class StatusesSuite extends CatsEffectSuite:
 
   test("cancellation is not turned into an API error") {
     val cancelled = new CancellationException("cancelled")
-    val failing = HttpBackend.of[IO](_ => IO.raiseError(cancelled))
+    val failing   = HttpBackend.of[IO](_ => IO.raiseError(cancelled))
     Mastodon.live(failing, host, token).statuses.fetch(Id("1")).attempt.map { result =>
       assertEquals(ApiError.fromThrowable(result.left.getOrElse(fail("expected failure"))), None)
     }
@@ -366,8 +376,8 @@ class StatusesSuite extends CatsEffectSuite:
     val identity = new cats.~>[IO, IO]:
       def apply[A](fa: IO[A]): IO[A] = fa
     for
-      pair   <- client(Response(HttpStatus.Ok, statusJson))
-      mastodon = pair._2
+      pair <- client(Response(HttpStatus.Ok, statusJson))
+      mastodon   = pair._2
       translated = mastodon.mapK(identity)
       result <- translated.statuses.fetch(Id("42")).attempt
     yield assertEquals(result.map(_.id.value), Right("42"))
@@ -377,7 +387,7 @@ class StatusesSuite extends CatsEffectSuite:
     val identity = new cats.~>[IO, IO]:
       def apply[A](fa: IO[A]): IO[A] = fa
     for
-      pair     <- statuses(Response(HttpStatus.Ok, statusJson))
+      pair <- statuses(Response(HttpStatus.Ok, statusJson))
       (ref, statuses) = pair
       result   <- statuses.mapK(identity).fetch(Id("42"))
       requests <- ref.get
@@ -388,18 +398,18 @@ class StatusesSuite extends CatsEffectSuite:
 
   test("post sends the 5.0 authoring fields when present") {
     for
-      pair     <- statuses(Response(HttpStatus.Ok, statusJson))
+      pair <- statuses(Response(HttpStatus.Ok, statusJson))
       (ref, statuses) = pair
-      _        <- statuses.post(
-                    "hello",
-                    Visibility.Public,
-                    sensitive = Some(true),
-                    language = Some("en"),
-                    mediaIds = Some(List(Id("1"), Id("2"))),
-                    quotedStatusId = Some(Id("42")),
-                    quoteApprovalPolicy = Some(QuoteApprovalPolicy.Followers),
-                    scheduledAt = Some(Instant.parse("2030-01-01T00:00:00Z"))
-                  )
+      _ <- statuses.post(
+        "hello",
+        Visibility.Public,
+        sensitive = Some(true),
+        language = Some("en"),
+        mediaIds = Some(List(Id("1"), Id("2"))),
+        quotedStatusId = Some(Id("42")),
+        quoteApprovalPolicy = Some(QuoteApprovalPolicy.Followers),
+        scheduledAt = Some(Instant.parse("2030-01-01T00:00:00Z"))
+      )
       requests <- ref.get
     yield
       val body = requests.head.body.flatMap(_.asObject).get
@@ -416,7 +426,7 @@ class StatusesSuite extends CatsEffectSuite:
 
   test("post omits every absent 5.0 option, never null") {
     for
-      pair     <- statuses(Response(HttpStatus.Ok, statusJson))
+      pair <- statuses(Response(HttpStatus.Ok, statusJson))
       (ref, statuses) = pair
       _        <- statuses.post("hello")
       requests <- ref.get
@@ -461,14 +471,14 @@ class StatusesSuite extends CatsEffectSuite:
 
   test("edit uses PUT and sends only the provided fields") {
     for
-      pair     <- statuses(Response(HttpStatus.Ok, statusJson))
+      pair <- statuses(Response(HttpStatus.Ok, statusJson))
       (ref, statuses) = pair
-      _        <- statuses.edit(
-                    Id("42"),
-                    text = Some("edited"),
-                    spoilerText = Some("cw"),
-                    quoteApprovalPolicy = Some(QuoteApprovalPolicy.Public)
-                  )
+      _ <- statuses.edit(
+        Id("42"),
+        text = Some("edited"),
+        spoilerText = Some("cw"),
+        quoteApprovalPolicy = Some(QuoteApprovalPolicy.Public)
+      )
       requests <- ref.get
     yield
       val request = requests.head
@@ -484,7 +494,7 @@ class StatusesSuite extends CatsEffectSuite:
 
   test("delete returns the redraft status and sends no body") {
     for
-      pair     <- statuses(Response(HttpStatus.Ok, redraftJson))
+      pair <- statuses(Response(HttpStatus.Ok, redraftJson))
       (ref, statuses) = pair
       deleted  <- statuses.delete(Id("42"))
       requests <- ref.get
@@ -512,7 +522,7 @@ class StatusesSuite extends CatsEffectSuite:
       Map("Mastodon-Async-Refresh" -> """id="abc123", retry=5, result_count=2""")
     )
     for
-      pair     <- statuses(response)
+      pair <- statuses(response)
       (ref, statuses) = pair
       result   <- statuses.context(Id("42"))
       requests <- ref.get
@@ -536,7 +546,7 @@ class StatusesSuite extends CatsEffectSuite:
 
   test("favouritedBy targets the accounts path with the limit query") {
     for
-      pair     <- statuses(Response(HttpStatus.Ok, accountsJson))
+      pair <- statuses(Response(HttpStatus.Ok, accountsJson))
       (ref, statuses) = pair
       accounts <- statuses.favouritedBy(Id("42"), limit = Some(5))
       requests <- ref.get
@@ -550,7 +560,7 @@ class StatusesSuite extends CatsEffectSuite:
 
   test("rebloggedBy omits the query when no limit is given") {
     for
-      pair     <- statuses(Response(HttpStatus.Ok, accountsJson))
+      pair <- statuses(Response(HttpStatus.Ok, accountsJson))
       (ref, statuses) = pair
       accounts <- statuses.rebloggedBy(Id("42"))
       requests <- ref.get
@@ -561,7 +571,7 @@ class StatusesSuite extends CatsEffectSuite:
 
   test("favourite, unfavourite, reblog and unreblog hit their POST paths") {
     for
-      pair     <- statuses(Response(HttpStatus.Ok, statusJson))
+      pair <- statuses(Response(HttpStatus.Ok, statusJson))
       (ref, statuses) = pair
       _        <- statuses.favourite(Id("42"))
       _        <- statuses.unfavourite(Id("42"))
@@ -585,7 +595,7 @@ class StatusesSuite extends CatsEffectSuite:
 
   test("card reads the preview card off the fetched status") {
     for
-      pair     <- statuses(Response(HttpStatus.Ok, statusWithCardJson))
+      pair <- statuses(Response(HttpStatus.Ok, statusWithCardJson))
       (ref, statuses) = pair
       card     <- statuses.card(Id("42"))
       requests <- ref.get
@@ -598,7 +608,7 @@ class StatusesSuite extends CatsEffectSuite:
   test("an anonymous client cannot favourite and never touches the network") {
     for
       calls <- Ref.of[IO, Int](0)
-      http = HttpBackend.of[IO](_ => calls.update(_ + 1).as(Response(HttpStatus.Ok, statusJson)))
+      http      = HttpBackend.of[IO](_ => calls.update(_ + 1).as(Response(HttpStatus.Ok, statusJson)))
       anonymous = EndpointRunner.anonymous(http, host)
       result <- Statuses.live[IO](anonymous).favourite(Id("42")).attempt
       sent   <- calls.get

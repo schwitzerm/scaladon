@@ -19,8 +19,8 @@ object MediaType:
 
 /** A media attachment, before or after it is attached to a status.
   *
-  * `url` is `None` while an asynchronous upload is still processing (HTTP 202); `previewUrl` is
-  * usually available earlier. Remote and text URLs are optional on every payload.
+  * `url` is `None` while an asynchronous upload is still processing (HTTP 202); `previewUrl` is usually available
+  * earlier. Remote and text URLs are optional on every payload.
   */
 final case class MediaAttachment(
     id: Id,

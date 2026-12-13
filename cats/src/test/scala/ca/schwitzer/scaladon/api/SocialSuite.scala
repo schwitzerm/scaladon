@@ -11,7 +11,7 @@ import ca.schwitzer.scaladon.http.{BearerToken, Host, HttpBackend, HttpMethod, R
 
 class SocialSuite extends CatsEffectSuite:
 
-  private val host = Host("code.party")
+  private val host  = Host("code.party")
   private val token = BearerToken("secret")
 
   private val accountJson: String =
@@ -66,15 +66,15 @@ class SocialSuite extends CatsEffectSuite:
 
   test("blocks list pages with max_id, since_id, min_id and limit and decodes accounts") {
     for
-      pair   <- recording(Response(HttpStatus.Ok, accountList))
+      pair <- recording(Response(HttpStatus.Ok, accountList))
       (ref, http) = pair
-      api = Blocks.live[IO](EndpointRunner(http, host, Some(token)))
+      api         = Blocks.live[IO](EndpointRunner(http, host, Some(token)))
       blocked <- api.list(
-                   maxId = Some(Id("100")),
-                   sinceId = Some(Id("50")),
-                   minId = Some(Id("10")),
-                   limit = Some(40)
-                 )
+        maxId = Some(Id("100")),
+        sinceId = Some(Id("50")),
+        minId = Some(Id("10")),
+        limit = Some(40)
+      )
       requests <- ref.get
     yield
       assertEquals(
@@ -89,20 +89,20 @@ class SocialSuite extends CatsEffectSuite:
 
   test("blocks list omits pagination when no parameters are given") {
     for
-      pair   <- recording(Response(HttpStatus.Ok, "[]"))
+      pair <- recording(Response(HttpStatus.Ok, "[]"))
       (ref, http) = pair
-      api = Blocks.live[IO](EndpointRunner(http, host, Some(token)))
-      _      <- api.list()
+      api         = Blocks.live[IO](EndpointRunner(http, host, Some(token)))
+      _        <- api.list()
       requests <- ref.get
     yield assertEquals(requests.head.url, "https://code.party/api/v1/blocks")
   }
 
   test("mutes list pages with max_id, since_id and limit and decodes accounts") {
     for
-      pair   <- recording(Response(HttpStatus.Ok, accountList))
+      pair <- recording(Response(HttpStatus.Ok, accountList))
       (ref, http) = pair
-      api = Mutes.live[IO](EndpointRunner(http, host, Some(token)))
-      muted  <- api.list(maxId = Some(Id("9")), sinceId = Some(Id("7")), limit = Some(2))
+      api         = Mutes.live[IO](EndpointRunner(http, host, Some(token)))
+      muted    <- api.list(maxId = Some(Id("9")), sinceId = Some(Id("7")), limit = Some(2))
       requests <- ref.get
     yield
       assertEquals(
@@ -115,10 +115,10 @@ class SocialSuite extends CatsEffectSuite:
 
   test("follow requests list pages and decodes pending accounts") {
     for
-      pair   <- recording(Response(HttpStatus.Ok, accountList))
+      pair <- recording(Response(HttpStatus.Ok, accountList))
       (ref, http) = pair
-      api = FollowRequests.live[IO](EndpointRunner(http, host, Some(token)))
-      pending <- api.list(maxId = Some(Id("7163058")), limit = Some(2))
+      api         = FollowRequests.live[IO](EndpointRunner(http, host, Some(token)))
+      pending  <- api.list(maxId = Some(Id("7163058")), limit = Some(2))
       requests <- ref.get
     yield
       assertEquals(
@@ -131,9 +131,9 @@ class SocialSuite extends CatsEffectSuite:
 
   test("authorize and reject are empty form posts that decode the updated relationship") {
     for
-      pair   <- recording(Response(HttpStatus.Ok, relationshipJson))
+      pair <- recording(Response(HttpStatus.Ok, relationshipJson))
       (ref, http) = pair
-      api = FollowRequests.live[IO](EndpointRunner(http, host, Some(token)))
+      api         = FollowRequests.live[IO](EndpointRunner(http, host, Some(token)))
       accepted <- api.authorize(Id("8889777"))
       rejected <- api.reject(Id("8889777"))
       requests <- ref.get
@@ -153,9 +153,9 @@ class SocialSuite extends CatsEffectSuite:
 
   test("a follow request for an unknown account raises NotFound") {
     for
-      pair   <- recording(Response(HttpStatus.NotFound, """{"error":"Record not found"}"""))
+      pair <- recording(Response(HttpStatus.NotFound, """{"error":"Record not found"}"""))
       (_, http) = pair
-      api = FollowRequests.live[IO](EndpointRunner(http, host, Some(token)))
+      api       = FollowRequests.live[IO](EndpointRunner(http, host, Some(token)))
       result <- api.authorize(Id("42")).attempt
     yield assertEquals(apiError(result).isNotFound, true)
   }
@@ -167,9 +167,9 @@ class SocialSuite extends CatsEffectSuite:
       Map("Retry-After" -> "5")
     )
     for
-      pair   <- recording(response)
+      pair <- recording(response)
       (_, http) = pair
-      api = Blocks.live[IO](EndpointRunner(http, host, Some(token)))
+      api       = Blocks.live[IO](EndpointRunner(http, host, Some(token)))
       result <- api.list().attempt
     yield
       val error = apiError(result)
@@ -179,18 +179,18 @@ class SocialSuite extends CatsEffectSuite:
 
   test("a malformed mute list body becomes a Decode error") {
     for
-      pair   <- recording(Response(HttpStatus.Ok, """{"id":"1"}"""))
+      pair <- recording(Response(HttpStatus.Ok, """{"id":"1"}"""))
       (_, http) = pair
-      api = Mutes.live[IO](EndpointRunner(http, host, Some(token)))
+      api       = Mutes.live[IO](EndpointRunner(http, host, Some(token)))
       result <- api.list().attempt
     yield assert(apiError(result).isInstanceOf[ApiError.Decode], apiError(result).toString)
   }
 
   test("mapK translates each social algebra between effects") {
     for
-      pair   <- recording(Response(HttpStatus.Ok, accountList))
+      pair <- recording(Response(HttpStatus.Ok, accountList))
       (_, http) = pair
-      runner = EndpointRunner(http, host, Some(token))
+      runner    = EndpointRunner(http, host, Some(token))
       blocks         <- Blocks.live[IO](runner).mapK(identity).list().attempt
       mutes          <- Mutes.live[IO](runner).mapK(identity).list().attempt
       followRequests <- FollowRequests.live[IO](runner).mapK(identity).list().attempt

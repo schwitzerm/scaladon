@@ -7,19 +7,11 @@ import java.nio.charset.StandardCharsets
 import scala.concurrent.duration.*
 
 import ca.schwitzer.scaladon.domain.{ApiError, ApiException, HttpStatus, Id}
-import ca.schwitzer.scaladon.http.{
-  BearerToken,
-  Host,
-  HttpBackend,
-  HttpMethod,
-  MultipartPart,
-  Request,
-  Response
-}
+import ca.schwitzer.scaladon.http.{BearerToken, Host, HttpBackend, HttpMethod, MultipartPart, Request, Response}
 
 class MediaSuite extends CatsEffectSuite:
 
-  private val host = Host("code.party")
+  private val host  = Host("code.party")
   private val token = BearerToken("secret")
 
   private val processedJson: String =
@@ -80,11 +72,11 @@ class MediaSuite extends CatsEffectSuite:
       pair <- media(Response(HttpStatus.Ok, processedJson))
       (ref, media) = pair
       _ <- media.upload(
-             file("ignored", "cat.png", "image/png"),
-             thumbnail = Some(thumbnail),
-             description = Some("a cat"),
-             focus = Some("-0.5,0.25")
-           )
+        file("ignored", "cat.png", "image/png"),
+        thumbnail = Some(thumbnail),
+        description = Some("a cat"),
+        focus = Some("-0.5,0.25")
+      )
       requests <- ref.get
     yield
       val request = requests.head
@@ -159,11 +151,11 @@ class MediaSuite extends CatsEffectSuite:
       pair <- media(Response(HttpStatus.Ok, processedJson))
       (ref, media) = pair
       _ <- media.update(
-             Id("22348641"),
-             description = Some("updated alt text"),
-             focus = Some("0.1,0.9"),
-             thumbnail = Some(file("thumbnail", "custom.jpg", "image/jpeg"))
-           )
+        Id("22348641"),
+        description = Some("updated alt text"),
+        focus = Some("0.1,0.9"),
+        thumbnail = Some(file("thumbnail", "custom.jpg", "image/jpeg"))
+      )
       requests <- ref.get
     yield
       val request = requests.head
@@ -193,27 +185,25 @@ class MediaSuite extends CatsEffectSuite:
       pair <- media(Response(HttpStatus.NotFound, """{"error":"Record not found"}"""))
       (_, media) = pair
       result <- media.get(Id("22348641")).attempt
-    yield
-      apiError(result) match
-        case ApiError.Http(status, detail, _) =>
-          assertEquals(status, HttpStatus.NotFound)
-          assertEquals(detail, Some("Record not found"))
-        case other => fail(s"expected Http, got $other")
+    yield apiError(result) match
+      case ApiError.Http(status, detail, _) =>
+        assertEquals(status, HttpStatus.NotFound)
+        assertEquals(detail, Some("Record not found"))
+      case other => fail(s"expected Http, got $other")
   }
 
   test("a 429 upload becomes RateLimited with the Retry-After delay") {
     for
       pair <- media(
-                Response(HttpStatus(429), """{"error":"Too many requests"}""", Map("retry-after" -> "5"))
-              )
+        Response(HttpStatus(429), """{"error":"Too many requests"}""", Map("retry-after" -> "5"))
+      )
       (_, media) = pair
       result <- media.upload(file("file", "cat.png", "image/png")).attempt
-    yield
-      apiError(result) match
-        case ApiError.RateLimited(retryAfter, message) =>
-          assertEquals(retryAfter, Some(5.seconds))
-          assertEquals(message, Some("Too many requests"))
-        case other => fail(s"expected RateLimited, got $other")
+    yield apiError(result) match
+      case ApiError.RateLimited(retryAfter, message) =>
+        assertEquals(retryAfter, Some(5.seconds))
+        assertEquals(message, Some("Too many requests"))
+      case other => fail(s"expected RateLimited, got $other")
   }
 
   test("a malformed success body becomes ApiError.Decode") {

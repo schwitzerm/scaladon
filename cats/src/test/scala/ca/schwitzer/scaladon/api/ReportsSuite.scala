@@ -11,7 +11,7 @@ import ca.schwitzer.scaladon.http.{BearerToken, Host, HttpBackend, HttpMethod, R
 
 class ReportsSuite extends CatsEffectSuite:
 
-  private val host = Host("code.party")
+  private val host  = Host("code.party")
   private val token = BearerToken("secret")
 
   private val accountJson: String =
@@ -57,16 +57,16 @@ class ReportsSuite extends CatsEffectSuite:
 
   test("create posts the documented form fields, repeating status_ids[] and rule_ids[]") {
     for
-      pair      <- recording(Response(HttpStatus.Ok, reportJson))
+      pair <- recording(Response(HttpStatus.Ok, reportJson))
       (ref, api) = pair
       result <- api.create(
-                  Id("108366849347798387"),
-                  statusIds = List(Id("108882889550545820"), Id("108882889550545821")),
-                  comment = Some("Spam account"),
-                  category = Some(ReportCategory.Spam),
-                  forward = Some(true),
-                  ruleIds = List(Id("3"), Id("7"))
-                )
+        Id("108366849347798387"),
+        statusIds = List(Id("108882889550545820"), Id("108882889550545821")),
+        comment = Some("Spam account"),
+        category = Some(ReportCategory.Spam),
+        forward = Some(true),
+        ruleIds = List(Id("3"), Id("7"))
+      )
       requests <- ref.get
     yield
       assertEquals(result.id.value, "48914")
@@ -99,45 +99,43 @@ class ReportsSuite extends CatsEffectSuite:
 
   test("create omits every option that was not supplied") {
     for
-      pair      <- recording(Response(HttpStatus.Ok, reportJson))
+      pair <- recording(Response(HttpStatus.Ok, reportJson))
       (ref, api) = pair
       _        <- api.create(Id("108366849347798387"))
       requests <- ref.get
-    yield
-      assertEquals(
-        requests.head.form,
-        Some(List("account_id" -> "108366849347798387"))
-      )
+    yield assertEquals(
+      requests.head.form,
+      Some(List("account_id" -> "108366849347798387"))
+    )
   }
 
   test("create sends an explicit forward=false and the legal category when asked to") {
     for
-      pair      <- recording(Response(HttpStatus.Ok, reportJson))
+      pair <- recording(Response(HttpStatus.Ok, reportJson))
       (ref, api) = pair
       _ <- api.create(
-             Id("1"),
-             category = Some(ReportCategory.Legal),
-             forward = Some(false)
-           )
+        Id("1"),
+        category = Some(ReportCategory.Legal),
+        forward = Some(false)
+      )
       requests <- ref.get
-    yield
-      assertEquals(
-        requests.head.form,
-        Some(
-          List(
-            "account_id" -> "1",
-            "category"   -> "legal",
-            "forward"    -> "false"
-          )
+    yield assertEquals(
+      requests.head.form,
+      Some(
+        List(
+          "account_id" -> "1",
+          "category"   -> "legal",
+          "forward"    -> "false"
         )
       )
+    )
   }
 
   test("a 404 raises a structured, non-retryable Http error") {
     for
-      pair      <- recording(Response(HttpStatus.NotFound, """{"error":"Record not found"}"""))
-      (_, api)   = pair
-      result    <- api.create(Id("1")).attempt
+      pair <- recording(Response(HttpStatus.NotFound, """{"error":"Record not found"}"""))
+      (_, api) = pair
+      result <- api.create(Id("1")).attempt
     yield
       val error = apiError(result)
       assert(error.isNotFound, s"expected isNotFound, got $error")
@@ -147,8 +145,8 @@ class ReportsSuite extends CatsEffectSuite:
   test("a 422 keeps the validation message") {
     for
       pair <- recording(
-                Response(HttpStatus(422), """{"error":"Validation failed: Rule ids must be blank"}""")
-              )
+        Response(HttpStatus(422), """{"error":"Validation failed: Rule ids must be blank"}""")
+      )
       (_, api) = pair
       result <- api.create(Id("1"), category = Some(ReportCategory.Spam), ruleIds = List(Id("3"))).attempt
     yield
@@ -167,31 +165,28 @@ class ReportsSuite extends CatsEffectSuite:
   test("a 429 becomes RateLimited with Retry-After") {
     for
       pair <- recording(
-                Response(HttpStatus(429), """{"error":"Too many requests"}""", Map("Retry-After" -> "5"))
-              )
-      (_, api) = pair
-      result   <- api.create(Id("1")).attempt
-    yield
-      assertEquals(
-        apiError(result),
-        ApiError.RateLimited(Some(5.seconds), Some("Too many requests"))
+        Response(HttpStatus(429), """{"error":"Too many requests"}""", Map("Retry-After" -> "5"))
       )
+      (_, api) = pair
+      result <- api.create(Id("1")).attempt
+    yield assertEquals(
+      apiError(result),
+      ApiError.RateLimited(Some(5.seconds), Some("Too many requests"))
+    )
   }
 
   test("a malformed success body becomes a Decode error") {
     for
-      pair      <- recording(Response(HttpStatus.Ok, """{"id":"48914"}"""))
-      (_, api)   = pair
-      result    <- api.create(Id("1")).attempt
+      pair <- recording(Response(HttpStatus.Ok, """{"id":"48914"}"""))
+      (_, api) = pair
+      result <- api.create(Id("1")).attempt
     yield assert(apiError(result).isInstanceOf[ApiError.Decode], s"got ${apiError(result)}")
   }
 
   test("an anonymous client fails authenticated report calls without touching the network") {
     for
       calls <- Ref.of[IO, Int](0)
-      backend = HttpBackend.of[IO](_ =>
-                  calls.update(_ + 1).as(Response(HttpStatus.Ok, reportJson))
-                )
+      backend = HttpBackend.of[IO](_ => calls.update(_ + 1).as(Response(HttpStatus.Ok, reportJson)))
       api    <- IO.pure(Reports.live[IO](EndpointRunner.anonymous(backend, host)))
       result <- api.create(Id("1")).attempt
       sent   <- calls.get
@@ -204,9 +199,9 @@ class ReportsSuite extends CatsEffectSuite:
     val identity = new ~>[IO, IO]:
       def apply[A](fa: IO[A]): IO[A] = fa
     for
-      pair      <- recording(Response(HttpStatus.Ok, reportJson))
+      pair <- recording(Response(HttpStatus.Ok, reportJson))
       (_, api)   = pair
       translated = api.mapK(identity)
-      result    <- translated.create(Id("1")).attempt
+      result <- translated.create(Id("1")).attempt
     yield assertEquals(result.map(_.category), Right(ReportCategory.Spam))
   }

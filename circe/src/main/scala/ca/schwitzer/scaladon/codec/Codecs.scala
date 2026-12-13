@@ -1,42 +1,41 @@
 package ca.schwitzer.scaladon.codec
 
-import cats.syntax.traverse.*
-import io.circe.*
-
 import java.time.{Instant, LocalDate, OffsetDateTime, ZoneOffset}
 import scala.util.Try
+
+import cats.syntax.traverse.*
+import io.circe.*
 
 import ca.schwitzer.scaladon.domain.*
 
 /** JSON codecs for the domain types.
   *
-  * Codecs live here, not in the domain companions, so `domain` stays free of any JSON or HTTP
-  * dependency. They are typeclass instances: anything that needs to decode `A` takes `Decoder[A]`.
+  * Codecs live here, not in the domain companions, so `domain` stays free of any JSON or HTTP dependency. They are
+  * typeclass instances: anything that needs to decode `A` takes `Decoder[A]`.
   *
-  * Wire conventions: snake_case keys, ids as JSON strings, timestamps as RFC 3339 `Instant`.
-  * Declaration order matters — the derived instances capture the primitive instances below.
+  * Wire conventions: snake_case keys, ids as JSON strings, timestamps as RFC 3339 `Instant`. Declaration order matters
+  * — the derived instances capture the primitive instances below.
   */
 object Codecs:
 
   given Encoder[Id] = Encoder.encodeString.contramap[Id](_.value)
   given Decoder[Id] = Decoder.decodeString.map(Id.apply)
-  
+
   given Encoder[Visibility] = Encoder.encodeString.contramap[Visibility](_.wire)
-  given Decoder[Visibility] = Decoder.decodeString.emap(value => 
-    Visibility.fromWire(value).toRight(s"Unknown visibility '$value'")
-  )
+  given Decoder[Visibility] =
+    Decoder.decodeString.emap(value => Visibility.fromWire(value).toRight(s"Unknown visibility '$value'"))
 
   given Encoder[Instant] = Encoder.encodeString.contramap[Instant](_.toString)
-  given Decoder[Instant] = Decoder.decodeString.emap(value => 
+  given Decoder[Instant] = Decoder.decodeString.emap(value =>
     Try(Instant.parse(value)).toEither.left.map(e => s"Invalid timestamp '$value': ${e.getMessage}")
   )
 
   given Decoder[Account] = accountDecoder
 
-  /** Recursive because `moved` embeds another account. Optional fields that Mastodon omits in some
-    * states default only when the wire type is a plain boolean/integer; tri-state flags stay
-    * `Option`. `last_status_at` is a date (`2019-11-17`) on the wire since Mastodon 3.1, so it goes
-    * through the date-or-datetime parser rather than the strict `Instant` decoder.
+  /** Recursive because `moved` embeds another account. Optional fields that Mastodon omits in some states default only
+    * when the wire type is a plain boolean/integer; tri-state flags stay `Option`. `last_status_at` is a date
+    * (`2019-11-17`) on the wire since Mastodon 3.1, so it goes through the date-or-datetime parser rather than the
+    * strict `Instant` decoder.
     */
   private lazy val accountDecoder: Decoder[Account] = Decoder.instance { cursor =>
     for
@@ -114,9 +113,8 @@ object Codecs:
 
   // Declared before its consumers (`Status`, `ScheduledStatus`) because a given defined later in
   // this object is not visible to implicit search here.
-  given Decoder[MediaType] = Decoder.decodeString.emap(value =>
-    MediaType.fromWire(value).toRight(s"Unknown media type '$value'")
-  )
+  given Decoder[MediaType] =
+    Decoder.decodeString.emap(value => MediaType.fromWire(value).toRight(s"Unknown media type '$value'"))
 
   given Decoder[MediaAttachment] = Decoder.instance { cursor =>
     for
@@ -133,8 +131,8 @@ object Codecs:
 
   given Decoder[Status] = status
 
-  /** Recursive because `reblog` and `quote` embed other statuses; a `lazy val` lets the decoder refer
-    * to itself and to the quote decoder declared in the statuses block at the end of the object.
+  /** Recursive because `reblog` and `quote` embed other statuses; a `lazy val` lets the decoder refer to itself and to
+    * the quote decoder declared in the statuses block at the end of the object.
     */
   private lazy val status: Decoder[Status] = Decoder.instance { cursor =>
     for
@@ -148,18 +146,18 @@ object Codecs:
       inReplyToId        <- cursor.get[Option[Id]]("in_reply_to_id")
       inReplyToAccountId <- cursor.get[Option[Id]]("in_reply_to_account_id")
       spoilerText        <- cursor.get[Option[String]]("spoiler_text").map(_.filter(_.nonEmpty))
-      sensitive          <- cursor.get[Option[Boolean]]("sensitive").map(_.getOrElse(false))
+      sensitive          <- flag(cursor, "sensitive")
       reblogJson         <- cursor.get[Option[Json]]("reblog")
       reblog             <- decodeOption(reblogJson)
-      repliesCount       <- cursor.get[Option[Int]]("replies_count").map(_.getOrElse(0))
+      repliesCount       <- count(cursor, "replies_count")
       reblogsCount       <- cursor.get[Int]("reblogs_count")
       favouritesCount    <- cursor.get[Int]("favourites_count")
-      quotesCount        <- cursor.get[Option[Int]]("quotes_count").map(_.getOrElse(0))
-      favourited         <- cursor.get[Option[Boolean]]("favourited").map(_.getOrElse(false))
-      reblogged          <- cursor.get[Option[Boolean]]("reblogged").map(_.getOrElse(false))
-      bookmarked         <- cursor.get[Option[Boolean]]("bookmarked").map(_.getOrElse(false))
-      muted              <- cursor.get[Option[Boolean]]("muted").map(_.getOrElse(false))
-      pinned             <- cursor.get[Option[Boolean]]("pinned").map(_.getOrElse(false))
+      quotesCount        <- count(cursor, "quotes_count")
+      favourited         <- flag(cursor, "favourited")
+      reblogged          <- flag(cursor, "reblogged")
+      bookmarked         <- flag(cursor, "bookmarked")
+      muted              <- flag(cursor, "muted")
+      pinned             <- flag(cursor, "pinned")
       editedAt           <- cursor.get[Option[Instant]]("edited_at")
       language           <- cursor.get[Option[String]]("language").map(_.filter(_.nonEmpty))
       text               <- cursor.get[Option[String]]("text").map(_.filter(_.nonEmpty))
@@ -199,12 +197,12 @@ object Codecs:
     )
   }
 
-  private def decodeOption(json: Option[Json]): Either[DecodingFailure, Option[Status]] = json.traverse(status.decodeJson)
+  private def decodeOption(json: Option[Json]): Either[DecodingFailure, Option[Status]] =
+    json.traverse(status.decodeJson)
 
   // --- Instance (GET /api/v2/instance) ---
-  given Decoder[TimelineAccess] = Decoder.decodeString.emap(value =>
-    TimelineAccess.fromWire(value).toRight(s"Unknown timeline access '$value'")
-  )
+  given Decoder[TimelineAccess] =
+    Decoder.decodeString.emap(value => TimelineAccess.fromWire(value).toRight(s"Unknown timeline access '$value'"))
 
   given Decoder[FeedAccess] = Decoder.forProduct2("local", "remote")(FeedAccess.apply)
 
@@ -299,11 +297,11 @@ object Codecs:
     for
       enabled          <- cursor.get[Boolean]("enabled")
       approvalRequired <- cursor.get[Boolean]("approval_required")
-      reasonRequired   <- cursor.get[Option[Boolean]]("reason_required").map(_.getOrElse(false))
+      reasonRequired   <- flag(cursor, "reason_required")
       minAge           <- cursor.get[Option[Int]]("min_age")
       message          <- cursor.get[Option[String]]("message")
       url              <- cursor.get[Option[String]]("url")
-      oauth            <- cursor.get[Option[Boolean]]("oauth").map(_.getOrElse(false))
+      oauth            <- flag(cursor, "oauth")
     yield Registrations(
       enabled = enabled,
       approvalRequired = approvalRequired,
@@ -354,9 +352,9 @@ object Codecs:
     .get[Option[Int]](field)
     .map(_.getOrElse(0))
 
-  /** Parses the three timestamp shapes Mastodon emits: RFC 3339 with `Z`, with a numeric offset
-    * (`+00:00` on verified profile fields), and a bare date (`last_status_at`, since 3.1), which is
-    * midnight UTC. The strict `Decoder[Instant]` stays as it was for every other field.
+  /** Parses the three timestamp shapes Mastodon emits: RFC 3339 with `Z`, with a numeric offset (`+00:00` on verified
+    * profile fields), and a bare date (`last_status_at`, since 3.1), which is midnight UTC. The strict
+    * `Decoder[Instant]` stays as it was for every other field.
     */
   private def parseTimestamp(value: String): Either[String, Instant] = Try(Instant.parse(value))
     .orElse(Try(OffsetDateTime.parse(value).toInstant))
@@ -372,7 +370,8 @@ object Codecs:
   private def optionalTimestamp(cursor: HCursor, field: String): Decoder.Result[Option[Instant]] = cursor
     .get[Option[String]](field)
     .flatMap {
-      case Some(value) if value.nonEmpty => parseTimestamp(value).left.map(message => DecodingFailure(message, cursor.history)).map(Some(_))
+      case Some(value) if value.nonEmpty =>
+        parseTimestamp(value).left.map(message => DecodingFailure(message, cursor.history)).map(Some(_))
       case _ => Right(None)
     }
 
@@ -382,8 +381,8 @@ object Codecs:
 
   private def fieldDecoder[A](wrap: (String, String, Option[Instant]) => A): Decoder[A] = Decoder.instance { cursor =>
     for
-      name <- cursor.get[String]("name")
-      value <- cursor.get[String]("value")
+      name       <- cursor.get[String]("name")
+      value      <- cursor.get[String]("value")
       verifiedAt <- optionalTimestamp(cursor, "verified_at")
     yield wrap(name, value, verifiedAt)
   }
@@ -540,37 +539,33 @@ object Codecs:
   }
   // --- statuses codecs ---
 
-  given Decoder[QuoteState] = Decoder.decodeString.emap(value =>
-    QuoteState.fromWire(value).toRight(s"Unknown quote state '$value'")
-  )
+  given Decoder[QuoteState] =
+    Decoder.decodeString.emap(value => QuoteState.fromWire(value).toRight(s"Unknown quote state '$value'"))
 
   given Decoder[QuoteApprovalPolicy] = Decoder.decodeString.emap(value =>
     QuoteApprovalPolicy.fromWire(value).toRight(s"Unknown quote approval policy '$value'")
   )
 
-  given Decoder[PreviewCardType] = Decoder.decodeString.emap(value =>
-    PreviewCardType.fromWire(value).toRight(s"Unknown preview card type '$value'")
-  )
+  given Decoder[PreviewCardType] =
+    Decoder.decodeString.emap(value => PreviewCardType.fromWire(value).toRight(s"Unknown preview card type '$value'"))
 
   given Decoder[PreviewCard] = Decoder.instance { cursor =>
     for
-      url          <- cursor.get[String]("url")
-      title        <- cursor.get[String]("title")
-      description  <- cursor.get[Option[String]]("description").map(_.getOrElse(""))
-      cardType     <- cursor.get[PreviewCardType]("type")
-      authorName   <- cursor.get[Option[String]]("author_name").map(_.getOrElse(""))
-      authorUrl    <- cursor.get[Option[String]]("author_url").map(_.getOrElse(""))
-      providerName <- cursor.get[Option[String]]("provider_name").map(_.getOrElse(""))
-      providerUrl  <- cursor.get[Option[String]]("provider_url").map(_.getOrElse(""))
-      html         <- cursor.get[Option[String]]("html").map(_.getOrElse(""))
-      width        <- cursor.get[Option[Int]]("width").map(_.getOrElse(0))
-      height       <- cursor.get[Option[Int]]("height").map(_.getOrElse(0))
-      image        <- cursor.get[Option[String]]("image").map(_.filter(_.nonEmpty))
-      embedUrl     <- cursor.get[Option[String]]("embed_url").map(_.getOrElse(""))
-      blurhash     <- cursor.get[Option[String]]("blurhash").map(_.filter(_.nonEmpty))
-      missingAttribution <- cursor
-        .get[Option[Boolean]]("missing_attribution")
-        .map(_.getOrElse(false))
+      url                <- cursor.get[String]("url")
+      title              <- cursor.get[String]("title")
+      description        <- cursor.get[Option[String]]("description").map(_.getOrElse(""))
+      cardType           <- cursor.get[PreviewCardType]("type")
+      authorName         <- cursor.get[Option[String]]("author_name").map(_.getOrElse(""))
+      authorUrl          <- cursor.get[Option[String]]("author_url").map(_.getOrElse(""))
+      providerName       <- cursor.get[Option[String]]("provider_name").map(_.getOrElse(""))
+      providerUrl        <- cursor.get[Option[String]]("provider_url").map(_.getOrElse(""))
+      html               <- cursor.get[Option[String]]("html").map(_.getOrElse(""))
+      width              <- count(cursor, "width")
+      height             <- count(cursor, "height")
+      image              <- cursor.get[Option[String]]("image").map(_.filter(_.nonEmpty))
+      embedUrl           <- cursor.get[Option[String]]("embed_url").map(_.getOrElse(""))
+      blurhash           <- cursor.get[Option[String]]("blurhash").map(_.filter(_.nonEmpty))
+      missingAttribution <- flag(cursor, "missing_attribution")
     yield PreviewCard(
       url = url,
       title = title,
@@ -590,8 +585,8 @@ object Codecs:
     )
   }
 
-  /** `quoted_status` embeds a `Status`, and `Status.quote` embeds a `Quote`; both decoders are
-    * `lazy` so the cycle is broken while each stays a single shared instance.
+  /** `quoted_status` embeds a `Status`, and `Status.quote` embeds a `Quote`; both decoders are `lazy` so the cycle is
+    * broken while each stays a single shared instance.
     */
   given Decoder[Quote] = quote
 
@@ -621,25 +616,25 @@ object Codecs:
     for
       options    <- cursor.get[List[String]]("options")
       expiresIn  <- cursor.get[Int]("expires_in")
-      multiple   <- cursor.get[Option[Boolean]]("multiple").map(_.getOrElse(false))
-      hideTotals <- cursor.get[Option[Boolean]]("hide_totals").map(_.getOrElse(false))
+      multiple   <- flag(cursor, "multiple")
+      hideTotals <- flag(cursor, "hide_totals")
     yield ScheduledStatusPoll(options, expiresIn, multiple, hideTotals)
   }
 
   given Decoder[ScheduledStatusParams] = Decoder.instance { cursor =>
     for
-      text         <- cursor.get[Option[String]]("text").map(_.getOrElse(""))
-      mediaIds     <- cursor.get[Option[List[Id]]]("media_ids")
-      sensitive    <- cursor.get[Option[Boolean]]("sensitive")
-      spoilerText  <- cursor.get[Option[String]]("spoiler_text").map(_.filter(_.nonEmpty))
-      visibility   <- cursor.get[Option[Visibility]]("visibility")
-      language     <- cursor.get[Option[String]]("language").map(_.filter(_.nonEmpty))
-      scheduledAt  <- cursor.get[Option[Instant]]("scheduled_at")
-      poll         <- cursor.get[Option[ScheduledStatusPoll]]("poll")
-      idempotency  <- cursor.get[Option[String]]("idempotency")
-      inReplyToId  <- cursor.get[Option[Id]]("in_reply_to_id")
+      text           <- cursor.get[Option[String]]("text").map(_.getOrElse(""))
+      mediaIds       <- cursor.get[Option[List[Id]]]("media_ids")
+      sensitive      <- cursor.get[Option[Boolean]]("sensitive")
+      spoilerText    <- cursor.get[Option[String]]("spoiler_text").map(_.filter(_.nonEmpty))
+      visibility     <- cursor.get[Option[Visibility]]("visibility")
+      language       <- cursor.get[Option[String]]("language").map(_.filter(_.nonEmpty))
+      scheduledAt    <- cursor.get[Option[Instant]]("scheduled_at")
+      poll           <- cursor.get[Option[ScheduledStatusPoll]]("poll")
+      idempotency    <- cursor.get[Option[String]]("idempotency")
+      inReplyToId    <- cursor.get[Option[Id]]("in_reply_to_id")
       quotedStatusId <- cursor.get[Option[Id]]("quoted_status_id")
-      policy       <- cursor.get[Option[QuoteApprovalPolicy]]("quote_approval_policy")
+      policy         <- cursor.get[Option[QuoteApprovalPolicy]]("quote_approval_policy")
     yield ScheduledStatusParams(
       text = text,
       mediaIds = mediaIds,
@@ -669,8 +664,7 @@ object Codecs:
   given Decoder[StatusPostResult] = Decoder.instance { cursor =>
     val scheduled =
       cursor.value.asObject.exists(_.apply("scheduled_at").exists(json => !json.isNull))
-    if scheduled then
-      cursor.as[ScheduledStatus].map(StatusPostResult.Scheduled.apply)
+    if scheduled then cursor.as[ScheduledStatus].map(StatusPostResult.Scheduled.apply)
     else cursor.as[Status].map(StatusPostResult.Posted.apply)
   }
 
@@ -765,15 +759,15 @@ object Codecs:
   }
   // --- oauth codecs ---
 
-  /** The Token entity's `created_at` is a UNIX timestamp in seconds, unlike every other timestamp
-    * in the API. An RFC 3339 string is also accepted so a proxy or a future server revision does
-    * not break token exchange.
+  /** The Token entity's `created_at` is a UNIX timestamp in seconds, unlike every other timestamp in the API. An RFC
+    * 3339 string is also accepted so a proxy or a future server revision does not break token exchange.
     */
-  private val tokenCreatedAt: Decoder[Instant] = Decoder.instance { cursor => cursor.value.asNumber
-    .flatMap(_.toLong)
-    .map(Instant.ofEpochSecond)
-    .orElse(cursor.value.asString.flatMap(value => Try(Instant.parse(value)).toOption))
-    .toRight(DecodingFailure("created_at must be a UNIX timestamp in seconds or an RFC 3339 string", cursor.history))
+  private val tokenCreatedAt: Decoder[Instant] = Decoder.instance { cursor =>
+    cursor.value.asNumber
+      .flatMap(_.toLong)
+      .map(Instant.ofEpochSecond)
+      .orElse(cursor.value.asString.flatMap(value => Try(Instant.parse(value)).toOption))
+      .toRight(DecodingFailure("created_at must be a UNIX timestamp in seconds or an RFC 3339 string", cursor.history))
   }
 
   given Decoder[OAuthToken] = Decoder.instance { cursor =>
@@ -836,10 +830,11 @@ object Codecs:
   // --- shared entities codecs ---
 
   /** Tag history counts are integers in the docs but numeric strings on real payloads. */
-  private val intLike: Decoder[Int] = Decoder.decodeJson.emap(json => json.asNumber
-    .flatMap(_.toInt)
-    .orElse(json.asString.flatMap(_.toIntOption))
-    .toRight("expected an integer or a numeric string")
+  private val intLike: Decoder[Int] = Decoder.decodeJson.emap(json =>
+    json.asNumber
+      .flatMap(_.toInt)
+      .orElse(json.asString.flatMap(_.toIntOption))
+      .toRight("expected an integer or a numeric string")
   )
 
   given Decoder[TagHistory] = Decoder.instance { cursor =>
@@ -877,9 +872,9 @@ object Codecs:
 
   // --- discovery codecs ---
 
-  /** Search always serializes the three arrays (empty when nothing matched); the decoder stays
-    * tolerant of a missing or null category so a server that omits one does not fail the whole
-    * result. `collections` is not modelled and is ignored.
+  /** Search always serializes the three arrays (empty when nothing matched); the decoder stays tolerant of a missing or
+    * null category so a server that omits one does not fail the whole result. `collections` is not modelled and is
+    * ignored.
     */
   given Decoder[SearchResults] = Decoder.instance { cursor =>
     for
@@ -934,25 +929,23 @@ object Codecs:
 
   given Decoder[GroupedNotifications] = Decoder.instance { cursor =>
     for
-      accounts   <- cursor.get[List[Account]]("accounts")
-      statuses   <- cursor.get[List[Status]]("statuses")
-      groups     <- cursor.get[List[NotificationGroup]]("notification_groups")
+      accounts <- cursor.get[List[Account]]("accounts")
+      statuses <- cursor.get[List[Status]]("statuses")
+      groups   <- cursor.get[List[NotificationGroup]]("notification_groups")
     yield GroupedNotifications(accounts, statuses, groups)
   }
 
   given Decoder[UnreadCount] = Decoder.forProduct1("count")(UnreadCount.apply)
   // --- reports and lists codecs ---
 
-  given Decoder[ReportCategory] = Decoder.decodeString.emap(value => 
-    ReportCategory.fromWire(value).toRight(s"Unknown report category '$value'")
-  )
+  given Decoder[ReportCategory] =
+    Decoder.decodeString.emap(value => ReportCategory.fromWire(value).toRight(s"Unknown report category '$value'"))
 
-  given Decoder[RepliesPolicy] = Decoder.decodeString.emap(value => 
-    RepliesPolicy.fromWire(value).toRight(s"Unknown replies policy '$value'")
-  )
+  given Decoder[RepliesPolicy] =
+    Decoder.decodeString.emap(value => RepliesPolicy.fromWire(value).toRight(s"Unknown replies policy '$value'"))
 
-  /** The id arrays are nullable on the wire (`rule_ids` is `null` in the documented example), so a
-    * missing or `null` array becomes `Nil`; an empty comment becomes `None`.
+  /** The id arrays are nullable on the wire (`rule_ids` is `null` in the documented example), so a missing or `null`
+    * array becomes `Nil`; an empty comment becomes `None`.
     */
   given Decoder[Report] = Decoder.instance { cursor =>
     for
@@ -988,18 +981,16 @@ object Codecs:
       id            <- cursor.get[Id]("id")
       title         <- cursor.get[String]("title")
       repliesPolicy <- cursor.get[RepliesPolicy]("replies_policy")
-      exclusive     <- cursor.get[Option[Boolean]]("exclusive").map(_.getOrElse(false))
+      exclusive     <- flag(cursor, "exclusive")
     yield MastodonList(id, title, repliesPolicy, exclusive)
   }
   // --- filters-markers codecs ---
 
-  given Decoder[FilterContext] = Decoder.decodeString.emap(value => 
-    FilterContext.fromWire(value).toRight(s"Unknown filter context '$value'")
-  )
+  given Decoder[FilterContext] =
+    Decoder.decodeString.emap(value => FilterContext.fromWire(value).toRight(s"Unknown filter context '$value'"))
 
-  given Decoder[FilterAction] = Decoder.decodeString.emap(value => 
-    FilterAction.fromWire(value).toRight(s"Unknown filter action '$value'")
-  )
+  given Decoder[FilterAction] =
+    Decoder.decodeString.emap(value => FilterAction.fromWire(value).toRight(s"Unknown filter action '$value'"))
 
   given Decoder[FilterKeyword] = Decoder.forProduct3(
     "id",
@@ -1011,28 +1002,27 @@ object Codecs:
 
   given Decoder[Filter] = Decoder.instance { cursor =>
     for
-      id         <- cursor.get[Id]("id")
-      title      <- cursor.get[String]("title")
-      context    <- cursor.get[List[FilterContext]]("context")
-      expiresAt  <- cursor.get[Option[Instant]]("expires_at")
-      action     <- cursor.get[FilterAction]("filter_action")
-      keywords   <- cursor.get[Option[List[FilterKeyword]]]("keywords").map(_.getOrElse(Nil))
-      statuses   <- cursor.get[Option[List[FilterStatus]]]("statuses").map(_.getOrElse(Nil))
+      id        <- cursor.get[Id]("id")
+      title     <- cursor.get[String]("title")
+      context   <- cursor.get[List[FilterContext]]("context")
+      expiresAt <- cursor.get[Option[Instant]]("expires_at")
+      action    <- cursor.get[FilterAction]("filter_action")
+      keywords  <- cursor.get[Option[List[FilterKeyword]]]("keywords").map(_.getOrElse(Nil))
+      statuses  <- cursor.get[Option[List[FilterStatus]]]("statuses").map(_.getOrElse(Nil))
     yield Filter(id, title, context, expiresAt, action, keywords, statuses)
   }
 
-  given Decoder[MarkerTimeline] = Decoder.decodeString.emap(value => 
-    MarkerTimeline.fromWire(value).toRight(s"Unknown marker timeline '$value'")
-  )
+  given Decoder[MarkerTimeline] =
+    Decoder.decodeString.emap(value => MarkerTimeline.fromWire(value).toRight(s"Unknown marker timeline '$value'"))
 
   given Decoder[Marker] = Decoder.forProduct3(
-    "last_read_id", 
-    "version", 
+    "last_read_id",
+    "version",
     "updated_at"
   )(Marker.apply)
 
-  /** The markers payload is a hash keyed by timeline; keys are validated so a new timeline this
-    * version does not know fails loudly instead of being silently dropped.
+  /** The markers payload is a hash keyed by timeline; keys are validated so a new timeline this version does not know
+    * fails loudly instead of being silently dropped.
     */
   given Decoder[Map[MarkerTimeline, Marker]] = Decoder.decodeMap[String, Marker].emap { entries =>
     entries.toList.foldLeft[Either[String, Map[MarkerTimeline, Marker]]](Right(Map.empty)) {
@@ -1050,15 +1040,15 @@ object Codecs:
       shortcode       <- cursor.get[String]("shortcode")
       url             <- cursor.get[String]("url")
       staticUrl       <- cursor.get[String]("static_url")
-      visibleInPicker <- cursor.get[Option[Boolean]]("visible_in_picker").map(_.getOrElse(false))
+      visibleInPicker <- flag(cursor, "visible_in_picker")
       category        <- cursor.get[Option[String]]("category").map(_.filter(_.nonEmpty))
     yield CustomEmoji(shortcode, url, staticUrl, visibleInPicker, category)
   }
 
   given Decoder[AnnouncementMention] = Decoder.forProduct4(
-    "id", 
-    "username", 
-    "url", 
+    "id",
+    "username",
+    "url",
     "acct"
   )(AnnouncementMention.apply)
 
@@ -1068,7 +1058,7 @@ object Codecs:
     for
       name      <- cursor.get[String]("name")
       count     <- cursor.get[Int]("count")
-      me        <- cursor.get[Option[Boolean]]("me").map(_.getOrElse(false))
+      me        <- flag(cursor, "me")
       url       <- cursor.get[Option[String]]("url").map(_.filter(_.nonEmpty))
       staticUrl <- cursor.get[Option[String]]("static_url").map(_.filter(_.nonEmpty))
     yield AnnouncementReaction(name, count, me, url, staticUrl)
@@ -1080,7 +1070,7 @@ object Codecs:
       content          <- cursor.get[String]("content")
       startsAt         <- cursor.get[Option[Instant]]("starts_at")
       endsAt           <- cursor.get[Option[Instant]]("ends_at")
-      allDay           <- cursor.get[Option[Boolean]]("all_day").map(_.getOrElse(false))
+      allDay           <- flag(cursor, "all_day")
       publishedAt      <- cursor.get[Instant]("published_at")
       updatedAt        <- cursor.get[Instant]("updated_at")
       read             <- cursor.get[Option[Boolean]]("read")
@@ -1089,7 +1079,7 @@ object Codecs:
       tags             <- cursor.get[Option[List[ShallowTag]]]("tags").map(_.getOrElse(Nil))
       emojis           <- cursor.get[Option[List[CustomEmoji]]]("emojis").map(_.getOrElse(Nil))
       reactions        <- cursor.get[Option[List[AnnouncementReaction]]]("reactions").map(_.getOrElse(Nil))
-      reactionsAllowed <- cursor.get[Option[Boolean]]("reactions_allowed").map(_.getOrElse(false))
+      reactionsAllowed <- flag(cursor, "reactions_allowed")
     yield Announcement(
       id = id,
       content = content,
@@ -1119,8 +1109,8 @@ object Codecs:
       providerName <- cursor.get[Option[String]]("provider_name").map(_.getOrElse(""))
       providerUrl  <- cursor.get[Option[String]]("provider_url").map(_.getOrElse(""))
       html         <- cursor.get[Option[String]]("html").map(_.getOrElse(""))
-      width        <- cursor.get[Option[Int]]("width").map(_.getOrElse(0))
-      height       <- cursor.get[Option[Int]]("height").map(_.getOrElse(0))
+      width        <- count(cursor, "width")
+      height       <- count(cursor, "height")
       image        <- cursor.get[Option[String]]("image").map(_.filter(_.nonEmpty))
       embedUrl     <- cursor.get[Option[String]]("embed_url").map(_.getOrElse(""))
       blurhash     <- cursor.get[Option[String]]("blurhash").map(_.filter(_.nonEmpty))
@@ -1146,9 +1136,8 @@ object Codecs:
 
   // --- suggestions and push codecs ---
 
-  given Decoder[SuggestionSource] = Decoder.decodeString.emap(value => 
-    SuggestionSource.fromWire(value).toRight(s"Unknown suggestion source '$value'")
-  )
+  given Decoder[SuggestionSource] =
+    Decoder.decodeString.emap(value => SuggestionSource.fromWire(value).toRight(s"Unknown suggestion source '$value'"))
 
   /** `sources` is the current field; the deprecated scalar `source` is ignored. */
   given Decoder[Suggestion] = Decoder.instance { cursor =>
@@ -1158,9 +1147,8 @@ object Codecs:
     yield Suggestion(sources, account)
   }
 
-  given Decoder[PushPolicy] = Decoder.decodeString.emap(value =>
-    PushPolicy.fromWire(value).toRight(s"Unknown push policy '$value'")
-  )
+  given Decoder[PushPolicy] =
+    Decoder.decodeString.emap(value => PushPolicy.fromWire(value).toRight(s"Unknown push policy '$value'"))
 
   given Decoder[PushAlerts] = Decoder.instance { cursor =>
     for

@@ -11,7 +11,7 @@ import ca.schwitzer.scaladon.http.{BearerToken, Host, HttpBackend, HttpMethod, R
 
 class SuggestionsSuite extends CatsEffectSuite:
 
-  private val host = Host("code.party")
+  private val host  = Host("code.party")
   private val token = BearerToken("secret")
 
   private val accountJson: String =
@@ -55,10 +55,10 @@ class SuggestionsSuite extends CatsEffectSuite:
 
   test("list sends the limit and decodes every source of each suggestion") {
     for
-      pair      <- recording(Response(HttpStatus.Ok, suggestionsJson))
+      pair <- recording(Response(HttpStatus.Ok, suggestionsJson))
       (ref, api) = pair
-      result    <- api.list(limit = Some(10))
-      requests  <- ref.get
+      result   <- api.list(limit = Some(10))
+      requests <- ref.get
     yield
       assertEquals(result.map(_.account.username), List("alice", "alice"))
       assertEquals(result.head.sources, List(SuggestionSource.Featured))
@@ -74,19 +74,19 @@ class SuggestionsSuite extends CatsEffectSuite:
 
   test("list without a limit sends no empty query string") {
     for
-      pair      <- recording(Response(HttpStatus.Ok, suggestionsJson))
+      pair <- recording(Response(HttpStatus.Ok, suggestionsJson))
       (ref, api) = pair
-      _         <- api.list()
-      requests  <- ref.get
+      _        <- api.list()
+      requests <- ref.get
     yield assertEquals(requests.head.url, "https://code.party/api/v2/suggestions")
   }
 
   test("remove deletes the suggestion by account id") {
     for
-      pair      <- recording(Response(HttpStatus.Ok, "{}"))
+      pair <- recording(Response(HttpStatus.Ok, "{}"))
       (ref, api) = pair
-      result    <- api.remove(Id("109031732217496096")).attempt
-      requests  <- ref.get
+      result   <- api.remove(Id("109031732217496096")).attempt
+      requests <- ref.get
     yield
       assertEquals(result, Right(()))
       val request = requests.head
@@ -97,9 +97,9 @@ class SuggestionsSuite extends CatsEffectSuite:
 
   test("a 404 raises a structured, non-retryable Http error") {
     for
-      pair    <- recording(Response(HttpStatus.NotFound, """{"error":"Record not found"}"""))
+      pair <- recording(Response(HttpStatus.NotFound, """{"error":"Record not found"}"""))
       (_, api) = pair
-      result  <- api.list().attempt
+      result <- api.list().attempt
     yield
       val error = apiError(result)
       assert(error.isNotFound, s"expected isNotFound, got $error")
@@ -109,31 +109,28 @@ class SuggestionsSuite extends CatsEffectSuite:
   test("a 429 becomes RateLimited with Retry-After") {
     for
       pair <- recording(
-                Response(HttpStatus(429), """{"error":"Too many requests"}""", Map("Retry-After" -> "5"))
-              )
-      (_, api) = pair
-      result   <- api.remove(Id("42")).attempt
-    yield
-      assertEquals(
-        apiError(result),
-        ApiError.RateLimited(Some(5.seconds), Some("Too many requests"))
+        Response(HttpStatus(429), """{"error":"Too many requests"}""", Map("Retry-After" -> "5"))
       )
+      (_, api) = pair
+      result <- api.remove(Id("42")).attempt
+    yield assertEquals(
+      apiError(result),
+      ApiError.RateLimited(Some(5.seconds), Some("Too many requests"))
+    )
   }
 
   test("a malformed success body becomes a Decode error") {
     for
-      pair    <- recording(Response(HttpStatus.Ok, """{"not":"a list"}"""))
+      pair <- recording(Response(HttpStatus.Ok, """{"not":"a list"}"""))
       (_, api) = pair
-      result  <- api.list().attempt
+      result <- api.list().attempt
     yield assert(apiError(result).isInstanceOf[ApiError.Decode], s"got ${apiError(result)}")
   }
 
   test("an anonymous client fails without touching the network") {
     for
       calls <- Ref.of[IO, Int](0)
-      backend = HttpBackend.of[IO](_ =>
-                  calls.update(_ + 1).as(Response(HttpStatus.Ok, suggestionsJson))
-                )
+      backend = HttpBackend.of[IO](_ => calls.update(_ + 1).as(Response(HttpStatus.Ok, suggestionsJson)))
       api    <- IO.pure(Suggestions.live[IO](EndpointRunner.anonymous(backend, host)))
       result <- api.list().attempt
       sent   <- calls.get
@@ -146,12 +143,17 @@ class SuggestionsSuite extends CatsEffectSuite:
     val identity = new ~>[IO, IO]:
       def apply[A](fa: IO[A]): IO[A] = fa
     for
-      pair      <- recording(Response(HttpStatus.Ok, suggestionsJson))
+      pair <- recording(Response(HttpStatus.Ok, suggestionsJson))
       (_, api)   = pair
       translated = api.mapK(identity)
-      result    <- translated.list().attempt
-    yield assertEquals(result.map(_.map(_.sources)), Right(List(
-      List(SuggestionSource.Featured),
-      List(SuggestionSource.MostFollowed, SuggestionSource.MostInteractions)
-    )))
+      result <- translated.list().attempt
+    yield assertEquals(
+      result.map(_.map(_.sources)),
+      Right(
+        List(
+          List(SuggestionSource.Featured),
+          List(SuggestionSource.MostFollowed, SuggestionSource.MostInteractions)
+        )
+      )
+    )
   }

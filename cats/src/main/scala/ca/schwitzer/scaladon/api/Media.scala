@@ -8,17 +8,16 @@ import ca.schwitzer.scaladon.http.{HttpMethod, MultipartPart}
 
 /** The "Media" section of the Mastodon API, as an algebra of values.
   *
-  * Uploads are asynchronous for large media: `POST /api/v2/media` answers `200` with a processed
-  * attachment or `202` with an attachment whose `url` is still `None`. Poll [[get]] until the URL
-  * appears (it answers `206` while processing). Every call needs `write:media`.
+  * Uploads are asynchronous for large media: `POST /api/v2/media` answers `200` with a processed attachment or `202`
+  * with an attachment whose `url` is still `None`. Poll [[get]] until the URL appears (it answers `206` while
+  * processing). Every call needs `write:media`.
   */
 trait Media[F[_]]:
 
   /** `POST /api/v2/media`.
     *
-    * `file`'s bytes, filename and content type are used; the multipart field name is set to `file`
-    * by the endpoint. `thumbnail`, `description` and `focus` are optional. `focus` is `x,y` with
-    * both coordinates in `[-1.0, 1.0]`.
+    * `file`'s bytes, filename and content type are used; the multipart field name is set to `file` by the endpoint.
+    * `thumbnail`, `description` and `focus` are optional. `focus` is `x,y` with both coordinates in `[-1.0, 1.0]`.
     */
   def upload(
       file: MultipartPart,

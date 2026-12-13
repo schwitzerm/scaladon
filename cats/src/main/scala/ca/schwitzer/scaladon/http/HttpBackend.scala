@@ -4,11 +4,11 @@ import cats.{Applicative, ~>}
 
 /** The single seam between pure code and the network.
   *
-  * Everything above this trait is total and effect-polymorphic; an interpreter (Akka, http4s,
-  * sttp, a test stub) supplies `F`. `mapK` is a natural transformation between effect categories:
-  * it changes `F` to `G` without touching requests, responses or the client that uses them. That is
-  * the translation mechanism the design relies on — a `Future`-based transport can be lifted
-  * into `IO` (see `translation.FutureTranslation`) and consumed by the API unchanged.
+  * Everything above this trait is total and effect-polymorphic; an interpreter (Akka, http4s, sttp, a test stub)
+  * supplies `F`. `mapK` is a natural transformation between effect categories: it changes `F` to `G` without touching
+  * requests, responses or the client that uses them. That is the translation mechanism the design relies on — a
+  * `Future`-based transport can be lifted into `IO` (see `translation.FutureTranslation`) and consumed by the API
+  * unchanged.
   */
 trait HttpBackend[F[_]]:
   self =>
