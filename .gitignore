@@ -80,3 +80,7 @@ project/project/
 .omo/
 .tmp/
 */AGENTS.md
+
+# Local-only agent codemap tooling
+.slim/
+codemap.md
