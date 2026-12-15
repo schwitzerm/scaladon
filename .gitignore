@@ -79,8 +79,6 @@ project/project/
 
 .omo/
 .tmp/
-*/AGENTS.md
 
-# Local-only agent codemap tooling
+# Local-only codemap change-detection state (the codemaps themselves are committed)
 .slim/
-codemap.md

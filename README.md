@@ -1,6 +1,6 @@
 # scaladon
 
-A Mastodon API client for Scala, rewritten as a **pure, effect-polymorphic, typeclass-driven** library: [Cats](https://typelevel.org/cats/) for the abstractions, [Cats Effect](https://typelevel.org/cats-effect/) for the effect model, [circe](https://circe.github.io/circe/) for JSON, and a transport layer expressed as a typeclass so that no HTTP library leaks into the API.
+A Mastodon API client for Scala 3, written as a **pure, effect-polymorphic, typeclass-driven** library: [Cats](https://typelevel.org/cats/) for the abstractions, [Cats Effect](https://typelevel.org/cats-effect/) for the effect model, [circe](https://circe.github.io/circe/) for JSON, and a transport expressed as a typeclass so that no HTTP library leaks into the API.
 
 The 0.4.0 build splits the library into five sbt projects. **`scaladon-core` is Cats-free**: it holds the domain values, errors and neutral transport values, and resolves no Cats, circe or http4s artifact. The Cats client remains a first-class adapter on top.
 
@@ -11,7 +11,11 @@ values/errors         JSON + wire values     effect layer       ember interprete
       └──────────────────────  scaladon (root compatibility aggregate) ─┘
 ```
 
-## Status: 0.4.0 in progress
+> **Working in this repository?** Start with [`codemap.md`](codemap.md) for architecture (a map sits beside
+> each module and package), [`AGENTS.md`](AGENTS.md) for rules, commands and verification, and
+> [`docs/decisions.md`](docs/decisions.md) for dated rationale.
+
+## Status
 
 | | |
 |---|---|
@@ -22,12 +26,89 @@ values/errors         JSON + wire values     effect layer       ember interprete
 | Effects | Cats Effect 3.7.1, Cats 2.13.0 |
 | HTTP | http4s 0.23.39 (ember client) |
 | JSON | circe 0.14.17 |
-| Tests | 434, `sbt test` |
+| Tests | 434 across 46 suites (`sbt test`) |
 | JDK | built and tested on JDK 27.0.1 |
 
-The 0.3.2 implementation, its publishing configuration and its CI files have been removed from this branch. Only the current Scala 3 implementation is built and tested.
+The 0.3.2 implementation, its publishing configuration and its CI files have been removed from this branch; only the current Scala 3 implementation is built and tested. The adapter targets **Mastodon API version 12** (Mastodon 5.0) and deliberately drops compatibility with older servers and with the 0.3.2 shape. `Instances`, `Statuses`, `Accounts`, `Profile`, `Timelines`, `Collections`, `Notifications` and `OAuth` are ported, together with the closeout namespace set in [What is implemented](#what-is-implemented); only the deliberately deferred areas are listed in the [Roadmap](#roadmap). The transport is wired: `http4s`/ember interprets the `HttpBackend` algebra, and a `Future`-based backend can be lifted into `IO` for reuse.
 
-The adapter targets **Mastodon API version 12** (Mastodon 5.0) and deliberately drops compatibility with older servers and with the 0.3.2 shape. `Instances`, `Statuses`, `Accounts`, `Profile`, `Timelines`, `Collections`, `Notifications` and `OAuth` are ported, together with the full closeout namespace set below; only the deliberately deferred areas are listed in the [Roadmap](#roadmap). The transport is wired: `http4s`/ember interprets the `HttpBackend` algebra, and a `Future`-based backend can be lifted into `IO` for reuse.
+## Quick start
+
+The bundled transport is an http4s ember client; a token is all you need.
+
+```scala
+import cats.effect.{IO, IOApp}
+import ca.schwitzer.scaladon.api.attemptApi
+import ca.schwitzer.scaladon.domain.{ApiException, Id}
+import ca.schwitzer.scaladon.http.{BearerToken, Host}
+import ca.schwitzer.scaladon.http4s.MastodonHttp4s
+
+object Demo extends IOApp.Simple:
+  def run: IO[Unit] =
+    MastodonHttp4s
+      .resource[IO](Host("code.party"), BearerToken(sys.env("MASTODON_TOKEN")))
+      .use { client =>
+        client.statuses.fetch(Id("42")).attemptApi.flatMap {
+          case Right(status)                   => IO.println(status.content)
+          case Left(error) if error.isNotFound => IO.println("no such status")
+          case Left(error) if error.retryable  => IO.println(s"retry later: ${error.message}")
+          case Left(error)                     => IO.raiseError(ApiException(error))
+        }
+      }
+```
+
+`MastodonHttp4s.resource` owns the ember connection pool and closes it when the `Resource` is released. If you already have a client, wrap it instead with `Http4sBackend.fromClient(client)`.
+
+### Test without a network
+
+Pass a stub backend; the client is transport-agnostic.
+
+```scala
+import cats.effect.IO
+import ca.schwitzer.scaladon.Mastodon
+import ca.schwitzer.scaladon.domain.HttpStatus
+import ca.schwitzer.scaladon.http.{BearerToken, Host, HttpBackend, Response}
+
+val stub: HttpBackend[IO] =
+  HttpBackend.of[IO](_ => IO.pure(Response(HttpStatus.NotFound, """{"error":"Record not found"}""")))
+val client = Mastodon.live(stub, Host("code.party"), BearerToken("token"))
+```
+
+### Reuse a `Future` transport
+
+```scala
+import ca.schwitzer.scaladon.http.HttpBackend
+import ca.schwitzer.scaladon.translation.FutureTranslation
+import scala.concurrent.Future
+
+// `existingSend` adapts any `Future[Response]` transport.
+val existing: HttpBackend[Future] = HttpBackend.of[Future](request => existingSend(request))
+val modern: HttpBackend[IO]       = FutureTranslation.futureBackendToIO(existing)
+```
+
+## Errors
+
+Every expected failure travels on the effect's error channel as `ApiException(ApiError)`. Raising means `timeout`, `retry`, `handleErrorWith` and `guarantee` compose with a call directly, and the ADT inside the exception keeps the failure inspectable:
+
+```scala
+enum ApiError:
+  case Transport(cause: Throwable)                                        // no HTTP response
+  case Http(status: HttpStatus, detail: Option[String], body: String)     // any other non-2xx
+  case RateLimited(retryAfter: Option[FiniteDuration], detail: Option[String]) // 429
+  case Decode(detail: String)                                             // 2xx, wrong JSON
+  case NotAuthenticated(path: String)                                     // no token configured
+
+  def retryable: Boolean
+  def isNotFound: Boolean
+  def isUnauthorized: Boolean
+```
+
+`detail` is Mastodon's own `{"error": …}` text (parsed, not the raw body), `body` is the raw body, and `retryAfter` comes from the `Retry-After` header — which is why `http.Response` keeps headers. Cancellation is never converted into an API error; it passes through untouched.
+
+When you prefer values, use `attemptApi`:
+
+```scala
+client.statuses.post("hi").attemptApi: IO[Either[ApiError, StatusPostResult]]
+```
 
 ## Modules
 
@@ -55,10 +136,10 @@ Or pick the modules you need:
 
 ```scala
 libraryDependencies ++= Seq(
-  "ca.schwitzer" %% "scaladon-core"  % "0.4.0", // values and errors, no Cats
-  "ca.schwitzer" %% "scaladon-circe" % "0.4.0", // JSON + Endpoint/Request/Response
-  "ca.schwitzer" %% "scaladon-cats"  % "0.4.0", // F[_] algebras and Mastodon
-  "ca.schwitzer" %% "scaladon-http4s" % "0.4.0" // ember transport
+  "ca.schwitzer" %% "scaladon-core"   % "0.4.0", // values and errors, no Cats
+  "ca.schwitzer" %% "scaladon-circe"  % "0.4.0", // JSON + Endpoint/Request/Response
+  "ca.schwitzer" %% "scaladon-cats"   % "0.4.0", // F[_] algebras and Mastodon
+  "ca.schwitzer" %% "scaladon-http4s" % "0.4.0"  // ember transport
 )
 ```
 
@@ -67,25 +148,6 @@ The Cats instances moved out of the domain companions to keep core Cats-free. Im
 ```scala
 import ca.schwitzer.scaladon.instances.given
 ```
-
-## Requirements
-
-* A JDK that can run sbt 2.1.1 and Scala 3.10 — verified on JDK 27.0.1; JDK 8 is no longer needed.
-* sbt 2.1.1 (pinned in `project/build.properties`).
-* No local services and no credentials: tests stub the network (one test builds the ember client without connecting).
-
-## Build and test
-
-```bash
-sbt -batch projects                 # core, circe, cats, http4s, root
-sbt -batch test                     # aggregate: all modules
-sbt -batch core/test                # one module
-sbt -batch "core/dependencyGuard; cats/dependencyGuard"
-```
-
-The two guard tasks read the resolved compile **and** test classpaths, so a transitive or test-scope Cats/circe/http4s entry fails the build. `sbt compile` runs the guard for `core` and `cats` as a dependency of their `compile` task.
-
-No formatter is configured yet; the code follows the conventions in [AGENTS.md](AGENTS.md#conventions) and the module guides under [`core/AGENTS.md`](core/AGENTS.md), [`circe/AGENTS.md`](circe/AGENTS.md), [`cats/AGENTS.md`](cats/AGENTS.md) and [`http4s/AGENTS.md`](http4s/AGENTS.md).
 
 ## Architecture
 
@@ -97,90 +159,9 @@ Design rules the adapter enforces:
 * **One error channel.** API methods return `F[A]`; every expected failure is raised inside `F` as `ApiException(ApiError)`. The payload is a pure ADT — `Transport`, `Http`, `RateLimited`, `Decode`, `NotAuthenticated` — with `retryable`, `isNotFound` and `isUnauthorized`. `.attemptApi` recovers typed failures as values when you want them.
 * **Safe request logging.** `Request.toString` redacts `Authorization`/`Proxy-Authorization` and every credential-bearing form field the client sends (`client_secret`, `code`, `refresh_token`, `access_token`, `password`, `token`, `code_verifier`, and nested `…[auth]` keys such as `subscription[keys][auth]`), and renders body/multipart as presence markers; the wire headers still carry the bearer token. Multipart bodies get a fresh boundary per request, and part content types containing CR/LF/NUL are rejected before the client runs.
 * **Typeclasses, not inheritance.** JSON capability is `Decoder[A]`; transport capability is `HttpBackend[F]`; the runner needs only `MonadThrow[F]`.
-* **Endpoints are data.** An `Endpoint[A]` is a method, path, query, body, an auth flag and a decoder. It can be inspected, printed, or run against a stub. It lives in `scaladon-circe` until protocol-seams gives it a neutral body.
+* **Endpoints are data.** An `Endpoint[A]` is a method, path, query, body, an auth flag and a decoder. It can be inspected, printed, or run against a stub, and it currently lives in `scaladon-circe` alongside the codecs that give it a circe-typed body.
 * **Translation by natural transformation.** `HttpBackend[F].mapK` and `Mastodon[F].mapK` are `F ~> G`; `FutureTranslation` lifts a `Future`-based backend into `IO` and back with a `Dispatcher`. That is the bridge for reusing old code without rewriting its effects.
 * **`Async` where the library needs it.** The http4s interpreter requires `Async[F]` (and `Network[F]` from fs2 for ember's sockets). The pure layers stay `Applicative`-minimal so `mapK` can still target effects without an `Async` instance — notably `Future`, which has none.
-
-## Using it
-
-The bundled transport is an http4s ember client. A token is all you need:
-
-```scala
-import cats.effect.{IO, IOApp}
-import ca.schwitzer.scaladon.api.attemptApi
-import ca.schwitzer.scaladon.domain.{ApiException, Id}
-import ca.schwitzer.scaladon.http.{BearerToken, Host}
-import ca.schwitzer.scaladon.http4s.MastodonHttp4s
-
-object Demo extends IOApp.Simple:
-  def run: IO[Unit] =
-    MastodonHttp4s
-      .resource[IO](Host("code.party"), BearerToken(sys.env("MASTODON_TOKEN")))
-      .use { client =>
-        client.statuses.fetch(Id("42")).attemptApi.flatMap {
-          case Right(status)                   => IO.println(status.content)
-          case Left(error) if error.isNotFound => IO.println("no such status")
-          case Left(error) if error.retryable  => IO.println(s"retry later: ${error.message}")
-          case Left(error)                     => IO.raiseError(ApiException(error))
-        }
-      }
-```
-
-`MastodonHttp4s.resource` owns the ember connection pool and closes it when the `Resource` is
-released. If you already have a client, wrap it instead with `Http4sBackend.fromClient(client)`.
-To test without a network, pass a stub backend:
-
-```scala
-import cats.effect.IO
-import ca.schwitzer.scaladon.Mastodon
-import ca.schwitzer.scaladon.domain.HttpStatus
-import ca.schwitzer.scaladon.http.{BearerToken, Host, HttpBackend, Response}
-
-val stub: HttpBackend[IO] =
-  HttpBackend.of[IO](_ => IO.pure(Response(HttpStatus.NotFound, """{"error":"Record not found"}""")))
-val client = Mastodon.live(stub, Host("code.party"), BearerToken("token"))
-```
-
-Lifting an existing `Future`-based transport:
-
-```scala
-import ca.schwitzer.scaladon.http.HttpBackend
-import ca.schwitzer.scaladon.translation.FutureTranslation
-import scala.concurrent.Future
-
-// `existingSend` adapts any `Future[Response]` transport.
-val existing: HttpBackend[Future] = HttpBackend.of[Future](request => existingSend(request))
-val modern: HttpBackend[IO]       = FutureTranslation.futureBackendToIO(existing)
-```
-
-## Errors
-
-Every expected failure travels on the effect's error channel as `ApiException(ApiError)`. Raising
-means `timeout`, `retry`, `handleErrorWith` and `guarantee` compose with a call directly; the ADT
-inside the exception keeps the failure inspectable:
-
-```scala
-enum ApiError:
-  case Transport(cause: Throwable)                                        // no HTTP response
-  case Http(status: HttpStatus, detail: Option[String], body: String)     // any other non-2xx
-  case RateLimited(retryAfter: Option[FiniteDuration], detail: Option[String]) // 429
-  case Decode(detail: String)                                             // 2xx, wrong JSON
-  case NotAuthenticated(path: String)                                     // no token configured
-
-  def retryable: Boolean
-  def isNotFound: Boolean
-  def isUnauthorized: Boolean
-```
-
-`detail` is Mastodon's own `{"error": …}` text (parsed, not the raw body), `body` is the raw body,
-and `retryAfter` comes from the `Retry-After` header — which is why `http.Response` keeps headers.
-Cancellation is never converted into an API error; it passes through untouched.
-
-When you prefer values, use `attemptApi`:
-
-```scala
-client.statuses.post("hi").attemptApi: IO[Either[ApiError, StatusPostResult]]
-```
 
 ## What is implemented
 
@@ -215,8 +196,26 @@ client.statuses.post("hi").attemptApi: IO[Either[ApiError, StatusPostResult]]
 | `Announcements`, `Trends` | announcements with reactions, trending tags/statuses/links |
 | `Suggestions`, `Push` | v2 suggestions, Web Push subscription CRUD |
 | Admin API, Streaming, Endorsements/Featured tags, Preferences, Annual reports, Directory, Tags | not yet ported |
-| `createApp`, disk cache | not implemented (open decision); the OAuth token flow is |
-| Tests | 434 |
+| `createApp`, disk cache | not implemented — the OAuth token flow is; where tokens live is an [open decision](docs/decisions.md) |
+
+## Requirements
+
+* A JDK that can run sbt 2.1.1 and Scala 3.10 — verified on JDK 27.0.1; JDK 8 is no longer needed.
+* sbt 2.1.1 (pinned in `project/build.properties`).
+* No local services and no credentials: tests stub the network (one test builds the ember client without connecting).
+
+## Build and test
+
+```bash
+sbt -batch projects                 # core, circe, cats, http4s, root
+sbt -batch test                     # aggregate: all modules
+sbt -batch core/test                # one module
+sbt -batch "core/dependencyGuard; cats/dependencyGuard"
+```
+
+The two guard tasks read the resolved compile **and** test classpaths, so a transitive or test-scope Cats/circe/http4s entry fails the build. `sbt compile` runs the guard for `core` and `cats` as a dependency of their `compile` task.
+
+Formatting is enforced by sbt-scalafmt ([`.scalafmt.conf`](.scalafmt.conf)); run `sbt -batch scalafmtCheckAll`. The code follows the conventions in [AGENTS.md](AGENTS.md#conventions) and the module guides under [`core/AGENTS.md`](core/AGENTS.md), [`circe/AGENTS.md`](circe/AGENTS.md), [`cats/AGENTS.md`](cats/AGENTS.md) and [`http4s/AGENTS.md`](http4s/AGENTS.md).
 
 ## Repository layout
 
@@ -227,15 +226,17 @@ client.statuses.post("hi").attemptApi: IO[Either[ApiError, StatusPostResult]]
 ├── project/BuildGuard.scala        # resolved-classpath dependency guard
 ├── README.md                       # this file (also the GitHub Pages site)
 ├── AGENTS.md                       # conventions, refactor contract, decisions
+├── codemap.md                      # root atlas; per-module maps sit beside the code
+├── docs/decisions.md               # dated decisions and open questions
 ├── core/                           # scaladon-core: values/errors, no third-party deps
 ├── circe/                          # scaladon-circe: codecs + circe-typed wire values
 ├── cats/                           # scaladon-cats: effect layer, algebras, Mastodon
-├── http4s/                         # scaladon-http4s: ember interpreter
-└── .plan/                          # local execution plans (git-ignored)
+└── http4s/                         # scaladon-http4s: ember interpreter
 ```
 
 The build reads `core/src`, `circe/src`, `cats/src` and `http4s/src`; the root project has no source tree.
 `core/AGENTS.md`, `circe/AGENTS.md`, `cats/AGENTS.md` and `http4s/AGENTS.md` state each module's law.
+Architecture is mapped in `codemap.md` at the root and in a `codemap.md` beside each module and package.
 
 ## Roadmap
 
