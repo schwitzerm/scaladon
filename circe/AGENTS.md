@@ -11,7 +11,7 @@ Architecture: [`codemap.md`](codemap.md).
 
 ```
 circe/src/main/scala/ca/schwitzer/scaladon/
-├── codec/Codecs.scala        all givens, ordering-sensitive
+├── codec/                    one trait per API area + DecoderSupport + Codecs aggregate
 ├── api/Endpoint.scala        endpoint-as-data constructors
 └── http/Request.scala, Response.scala
 ```
@@ -24,16 +24,21 @@ Sub-maps: [`api/`](src/main/scala/ca/schwitzer/scaladon/api/codemap.md),
 
 | Task | Location | Notes |
 |---|---|---|
-| Add a JSON instance | `codec/Codecs.scala` | one `object Codecs`; append in order |
+| Add a JSON instance | `codec/<Area>Codecs.scala` | one `trait` per API area; `extends` the traits whose givens it needs |
+| Shared primitives / helpers | `codec/PrimitiveCodecs.scala`, `codec/DecoderSupport.scala` | primitives are instances; helpers are plain calls |
 | Build an endpoint | `api/Endpoint.scala` | get/post/patch, `*Form`, `*Multipart`, unit |
 | Credential redaction | `http/Request.scala` | `toString` redacts headers + form keys |
 | Headers / body | `http/Response.scala` | lower-cased header map; `json` |
 
 ## CONVENTIONS
 
-- **Codec ordering is load-bearing:** a given must be declared above every decoder that captures it; primitives
-  before derived; recursive decoders are `private lazy val`; `MediaType` and `MediaAttachment` stay above
-  `status`. A violation compiles and fails at runtime.
+- **Codec structure:** instances live in one `trait` per API area (`AccountCodecs`, `StatusCodecs`, …);
+  `PrimitiveCodecs` holds `Id`/`Visibility`/`Instant`; `DecoderSupport` holds non-instance helpers; `object Codecs`
+  mixes every trait so `import Codecs.given` still resolves. A decoder's need for another area's given is an
+  `extends` edge, checked by the compiler.
+- **Ordering matters only *within* a trait:** a given must be declared above any decoder in the *same* trait that
+  captures it (e.g. `status` before `Context`/`StatusPostResult`). Cross-trait dependencies are `extends` edges,
+  so no declaration order is needed there. Recursive decoders stay `private lazy val`.
 - Wire shape: snake_case keys, ids as JSON strings, RFC 3339 `Instant`, empty `spoiler_text`/`url` → `None`,
   absent booleans → `false`, tri-state flags stay `Option`.
 - Endpoints are data: explicit path string, `Json.fromFields`, optional fields appended only when present —
@@ -43,8 +48,9 @@ Sub-maps: [`api/`](src/main/scala/ca/schwitzer/scaladon/api/codemap.md),
 
 ## ANTI-PATTERNS
 
-- Never reorder a given below the decoder that captures it.
-- Never parse JSON outside `Codecs` and the `Response` body helper.
+- Express a givens dependency as an `extends` edge, not declaration order; within a trait, never declare a decoder
+  above the given it captures.
+- Never parse JSON outside the `codec/` traits and the `Response` body helper.
 - Never emit absent request fields as `null`.
 - Never pin a literal multipart boundary in a test; assert declaration/framing agreement.
 
