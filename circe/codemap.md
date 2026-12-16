@@ -4,7 +4,7 @@
 
 `scaladon-circe` is the project's only circe boundary. It holds three things:
 
-- `codec/Codecs.scala` — every circe `Decoder`/`Encoder` instance for the `ca.schwitzer.scaladon.domain` types (85 `Decoder`s, 3 `Encoder`s), so the domain module stays free of any JSON dependency.
+- `codec/` — every circe `Decoder`/`Encoder` instance for the `ca.schwitzer.scaladon.domain` types (85 `Decoder`s, 3 `Encoder`s), split into per-area traits + `DecoderSupport` and mixed into `object Codecs` so the domain module stays free of any JSON dependency.
 - `api/Endpoint.scala` — `Endpoint[A]`, an API call expressed as an inert case-class value (method, path, query, body, auth flag, decoder) plus its smart constructors.
 - `http/Request.scala` and `http/Response.scala` — the two circe-typed wire values exchanged with a transport backend.
 
@@ -22,7 +22,7 @@ Three packages chosen by dependency direction, not by feature:
 
 Key decisions:
 
-- **Codecs are typeclass instances, not methods on model classes.** Callers demand `Decoder[A]`; the instances are collected in the `Codecs` object and brought in by import.
+- **Codecs are typeclass instances, not methods on model classes.** Callers demand `Decoder[A]`; instances are split into per-area traits mixed into `object Codecs`, and brought in by `import Codecs.given`.
 - **`Endpoint[A]` is data**, an initial algebra of "a request plus how to decode its result"; `EndpointRunner` (in `scaladon-cats`) is one interpreter. The same value can be printed, inspected, or run against a stub.
 - **`Request`/`Response` are dumb wire values** with no decoding policy: `Response` only parses the body to `Json`, and header lookup is case-insensitive through an accessor rather than a normalized map.
 - **Secrets never reach logs by default:** `Request.toString` redacts credential headers/form fields and reduces payloads to presence markers.
@@ -30,7 +30,7 @@ Key decisions:
 Sub-maps:
 
 - [api/](src/main/scala/ca/schwitzer/scaladon/api/codemap.md) — `Endpoint[A]` and its constructors
-- [codec/](src/main/scala/ca/schwitzer/scaladon/codec/codemap.md) — the codec set and its ordering constraints
+- [codec/](src/main/scala/ca/schwitzer/scaladon/codec/codemap.md) — the per-area codec traits, `DecoderSupport`, and the `Codecs` aggregate
 - [http/](src/main/scala/ca/schwitzer/scaladon/http/codemap.md) — `Request`/`Response` wire values
 
 ## Flow
