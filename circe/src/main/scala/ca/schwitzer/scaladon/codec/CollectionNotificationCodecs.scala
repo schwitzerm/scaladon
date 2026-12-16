@@ -6,9 +6,9 @@ import io.circe.*
 
 import ca.schwitzer.scaladon.domain.*
 
-trait CollectionNotificationCodecs extends AccountCodecs with StatusCodecs:
+import DecoderSupport.*
 
-  given Decoder[ShallowTag] = Decoder.forProduct2("name", "url")(ShallowTag.apply)
+trait CollectionNotificationCodecs extends AccountCodecs with StatusCodecs with SharedEntityCodecs:
 
   given Decoder[CollectionItemState] = Decoder.decodeString.emap(value =>
     CollectionItemState.fromWire(value).toRight(s"Unknown collection item state '$value'")
@@ -81,7 +81,7 @@ trait CollectionNotificationCodecs extends AccountCodecs with StatusCodecs:
       groupKey   <- cursor.get[Option[String]]("group_key")
       createdAt  <- cursor.get[Instant]("created_at")
       account    <- cursor.get[Account]("account")
-      status     <- cursor.get[Option[Json]]("status").flatMap(DecoderSupport.decodeOption[Status])
+      status     <- optionalEntity[Status](cursor, "status")
       collection <- cursor.get[Option[Collection]]("collection")
       fallback   <- cursor.get[Option[NotificationFallback]]("fallback")
     yield Notification(

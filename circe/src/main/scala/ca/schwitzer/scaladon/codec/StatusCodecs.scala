@@ -13,7 +13,7 @@ trait StatusCodecs extends MediaCodecs with AccountCodecs with SharedEntityCodec
   given Decoder[Status] = status
 
   /** Recursive because `reblog` and `quote` embed other statuses; a `lazy val` lets the decoder refer to itself and to
-    * the quote decoder declared in the statuses block at the end of the object.
+    * the quote decoder declared below in this trait.
     */
   private lazy val status: Decoder[Status] = Decoder.instance { cursor =>
     for
@@ -28,8 +28,7 @@ trait StatusCodecs extends MediaCodecs with AccountCodecs with SharedEntityCodec
       inReplyToAccountId <- cursor.get[Option[Id]]("in_reply_to_account_id")
       spoilerText        <- cursor.get[Option[String]]("spoiler_text").map(_.filter(_.nonEmpty))
       sensitive          <- flag(cursor, "sensitive")
-      reblogJson         <- cursor.get[Option[Json]]("reblog")
-      reblog             <- DecoderSupport.decodeOption[Status](reblogJson)
+      reblog             <- optionalEntity[Status](cursor, "reblog")
       repliesCount       <- count(cursor, "replies_count")
       reblogsCount       <- cursor.get[Int]("reblogs_count")
       favouritesCount    <- cursor.get[Int]("favourites_count")

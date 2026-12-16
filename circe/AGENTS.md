@@ -33,12 +33,14 @@ Sub-maps: [`api/`](src/main/scala/ca/schwitzer/scaladon/api/codemap.md),
 ## CONVENTIONS
 
 - **Codec structure:** instances live in one `trait` per API area (`AccountCodecs`, `StatusCodecs`, …);
-  `PrimitiveCodecs` holds `Id`/`Visibility`/`Instant`; `DecoderSupport` holds non-instance helpers; `object Codecs`
-  mixes every trait so `import Codecs.given` still resolves. A decoder's need for another area's given is an
-  `extends` edge, checked by the compiler.
-- **Ordering matters only *within* a trait:** a given must be declared above any decoder in the *same* trait that
-  captures it (e.g. `status` before `Context`/`StatusPostResult`). Cross-trait dependencies are `extends` edges,
-  so no declaration order is needed there. Recursive decoders stay `private lazy val`.
+  `PrimitiveCodecs` holds `Id`/`Visibility`/`Instant` (extended by traits that decode them); `DecoderSupport`
+  holds non-instance helpers; `object Codecs` mixes every trait so `import Codecs.given` still resolves. A
+  trait's need for another area's given is an `extends` edge, checked by the compiler.
+- **Ordering within a trait:** eager/non-deferred captures (`Decoder.forProductN` or top-level `val`s) require
+  the referenced given to be declared above them in the same trait. `Decoder.instance` bodies and
+  `private lazy val` decoders defer implicit lookup until decode time, allowing self-/mutual-recursion and
+  forward references to later givens in the same trait (`accountDecoder` in `AccountCodecs`; `status`/`quote` in
+  `StatusCodecs`). Cross-trait dependencies are `extends` edges, so no declaration order is needed there.
 - Wire shape: snake_case keys, ids as JSON strings, RFC 3339 `Instant`, empty `spoiler_text`/`url` → `None`,
   absent booleans → `false`, tri-state flags stay `Option`.
 - Endpoints are data: explicit path string, `Json.fromFields`, optional fields appended only when present —
@@ -48,8 +50,8 @@ Sub-maps: [`api/`](src/main/scala/ca/schwitzer/scaladon/api/codemap.md),
 
 ## ANTI-PATTERNS
 
-- Express a givens dependency as an `extends` edge, not declaration order; within a trait, never declare a decoder
-  above the given it captures.
+- Express cross-trait given dependencies as `extends` edges, not declaration order; within a trait, never place
+  an eager decoder (`Decoder.forProductN`, non-lazy `val`) above the given it captures.
 - Never parse JSON outside the `codec/` traits and the `Response` body helper.
 - Never emit absent request fields as `null`.
 - Never pin a literal multipart boundary in a test; assert declaration/framing agreement.

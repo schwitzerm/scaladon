@@ -41,7 +41,7 @@ Sub-maps: [`domain/`](src/main/scala/ca/schwitzer/scaladon/domain/codemap.md) an
 ## ANTI-PATTERNS
 
 - Never import Cats, circe, http4s, fs2 or log4cats — the guard is the build.
-- Never put JSON instances here; they belong to `circe/.../codec/Codecs.scala`.
+- Never put JSON instances here; they belong in `circe/.../codec/`.
 - Never add an effectful method or an `F[_]` type to the domain.
 - Do not widen a type with transport concerns; neutral values live in `http/`.
 

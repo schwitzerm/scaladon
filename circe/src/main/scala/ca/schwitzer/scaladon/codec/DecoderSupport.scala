@@ -69,8 +69,5 @@ private[codec] object DecoderSupport:
       .toRight(DecodingFailure("created_at must be a UNIX timestamp in seconds or an RFC 3339 string", cursor.history))
   }
 
-  def decodeOption[A](json: Option[Json])(using Decoder[A]): Either[DecodingFailure, Option[A]] =
-    json.traverse(Decoder[A].decodeJson)
-
   def optionalEntity[A](cursor: HCursor, field: String)(using Decoder[A]): Decoder.Result[Option[A]] =
     cursor.get[Option[Json]](field).flatMap(_.traverse(Decoder[A].decodeJson))

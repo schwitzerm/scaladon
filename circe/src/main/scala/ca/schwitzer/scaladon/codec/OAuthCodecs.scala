@@ -6,7 +6,7 @@ import ca.schwitzer.scaladon.domain.*
 
 import DecoderSupport.*
 
-trait OAuthCodecs extends PrimitiveCodecs:
+trait OAuthCodecs:
 
   given Decoder[OAuthToken] = Decoder.instance { cursor =>
     for

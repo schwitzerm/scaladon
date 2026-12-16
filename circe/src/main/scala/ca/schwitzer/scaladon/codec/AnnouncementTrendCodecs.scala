@@ -8,7 +8,7 @@ import ca.schwitzer.scaladon.domain.*
 
 import DecoderSupport.*
 
-trait AnnouncementTrendCodecs extends CollectionNotificationCodecs with StatusCodecs with SharedEntityCodecs:
+trait AnnouncementTrendCodecs extends StatusCodecs with SharedEntityCodecs:
 
   given Decoder[CustomEmoji] = Decoder.instance { cursor =>
     for

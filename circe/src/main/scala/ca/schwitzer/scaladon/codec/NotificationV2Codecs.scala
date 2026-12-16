@@ -6,7 +6,7 @@ import io.circe.*
 
 import ca.schwitzer.scaladon.domain.*
 
-trait NotificationV2Codecs extends StatusCodecs with CollectionNotificationCodecs:
+trait NotificationV2Codecs extends AccountCodecs with StatusCodecs with CollectionNotificationCodecs:
 
   given Decoder[NotificationGroup] = Decoder.instance { cursor =>
     for

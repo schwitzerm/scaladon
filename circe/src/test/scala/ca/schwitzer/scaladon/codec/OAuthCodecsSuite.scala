@@ -32,8 +32,17 @@ class OAuthCodecsSuite extends FunSuite:
   }
 
   test("a token with a non-timestamp created_at fails decoding") {
-    val json = """{"access_token":"a","token_type":"Bearer","scope":"read","created_at":true}"""
-    assert(decode[OAuthToken](json).isLeft)
+    val nonTimestamp = """{"access_token":"a","token_type":"Bearer","scope":"read","created_at":true}"""
+    val badString    = """{"access_token":"a","token_type":"Bearer","scope":"read","created_at":"not-a-timestamp"}"""
+    assert(decode[OAuthToken](nonTimestamp).isLeft)
+    assert(decode[OAuthToken](badString).isLeft)
+  }
+
+  test("a token drops empty entries when splitting scope") {
+    val emptyScope = """{"access_token":"a","token_type":"Bearer","scope":"","created_at":1700000000}"""
+    val multiSpace = """{"access_token":"a","token_type":"Bearer","scope":"read  write ","created_at":1700000000}"""
+    assertEquals(decode[OAuthToken](emptyScope).toOption.get.scope, Nil)
+    assertEquals(decode[OAuthToken](multiSpace).toOption.get.scope, List("read", "write"))
   }
 
   test("server metadata defaults omitted lists to Nil and optional endpoints to None") {

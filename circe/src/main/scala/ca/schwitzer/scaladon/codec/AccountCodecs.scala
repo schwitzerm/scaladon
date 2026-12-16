@@ -36,7 +36,7 @@ trait AccountCodecs extends PrimitiveCodecs:
       discoverable      <- cursor.get[Option[Boolean]]("discoverable")
       indexable         <- flag(cursor, "indexable")
       noindex           <- cursor.get[Option[Boolean]]("noindex")
-      moved             <- DecoderSupport.optionalEntity[Account](cursor, "moved")
+      moved             <- optionalEntity[Account](cursor, "moved")
       memorial          <- cursor.get[Option[Boolean]]("memorial")
       suspended         <- cursor.get[Option[Boolean]]("suspended")
       limited           <- cursor.get[Option[Boolean]]("limited")

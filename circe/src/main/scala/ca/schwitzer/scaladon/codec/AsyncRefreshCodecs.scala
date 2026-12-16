@@ -4,7 +4,7 @@ import io.circe.*
 
 import ca.schwitzer.scaladon.domain.*
 
-trait AsyncRefreshCodecs extends PrimitiveCodecs:
+trait AsyncRefreshCodecs:
 
   given Decoder[AsyncRefreshState] = Decoder.decodeString.emap(value =>
     AsyncRefreshState.fromWire(value).toRight(s"Unknown async refresh state '$value'")

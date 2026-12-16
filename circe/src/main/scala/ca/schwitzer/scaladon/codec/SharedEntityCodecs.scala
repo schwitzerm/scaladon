@@ -10,6 +10,8 @@ import DecoderSupport.*
 
 trait SharedEntityCodecs extends PrimitiveCodecs:
 
+  given Decoder[ShallowTag] = Decoder.forProduct2("name", "url")(ShallowTag.apply)
+
   given Decoder[TagHistory] = Decoder.instance { cursor =>
     for
       day      <- cursor.get[String]("day")

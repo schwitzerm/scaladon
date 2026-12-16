@@ -20,9 +20,9 @@ codec/
 ├── MediaCodecs.scala                 MediaType, MediaAttachment
 ├── AccountCodecs.scala               Account, AccountField, AccountRole, AccountSource, AccountState*, CredentialAccount,
 │                                     Relationship, ProfileField, Profile
-├── SharedEntityCodecs.scala          TagHistory, Tag, PollOption, Poll
+├── SharedEntityCodecs.scala          ShallowTag, TagHistory, Tag, PollOption, Poll
 ├── StatusCodecs.scala                Status, Quote*, PreviewCard*, Context, ScheduledStatus*, StatusPostResult
-├── CollectionNotificationCodecs.scala  ShallowTag, CollectionItem*, Collection*, Notification*
+├── CollectionNotificationCodecs.scala  CollectionItem*, Collection*, Notification*
 ├── NotificationV2Codecs.scala        NotificationGroup, GroupedNotifications, UnreadCount
 ├── OAuthCodecs.scala                 OAuthToken, OAuthServerMetadata, UserInfo
 ├── DiscoveryCodecs.scala             SearchResults
@@ -42,14 +42,19 @@ codec/
   SharedEntityCodecs`). Sibling mixins of `Codecs` are *not* in scope inside a trait body, so a missing or
   dropped edge is a **compile error**, not a runtime surprise. `object Codecs` mixes them all; inherited givens
   are object members, so `import Codecs.given` keeps working.
-- **Ordering matters only *within* a trait.** A given must be declared above any decoder in the *same* trait
-  that captures it (`status` before `Context`/`StatusPostResult` in `StatusCodecs`). Cross-trait dependencies are
+- **Ordering within a trait:** eager/non-deferred captures (`Decoder.forProductN`, non-lazy `val`s) require the
+  referenced given to be declared above them in the *same* trait (`status` before `Context`/`StatusPostResult` in
+  `StatusCodecs`). `Decoder.instance` bodies and `private lazy val` decoders defer implicit lookup until decode
+  time, which is how `accountDecoder` (`AccountCodecs`) and `status`/`quote` (`StatusCodecs`) safely handle
+  recursion and forward references to givens declared later in the same trait. Cross-trait dependencies are
   `extends` edges, so no declaration order is needed there.
 - **`PrimitiveCodecs`** holds the three primitive instances with both directions (`Id` as a JSON string,
-  `Visibility` via its `wire`, `Instant` as RFC 3339). Every consumer trait extends it (directly or transitively).
+  `Visibility` via its `wire`, `Instant` as RFC 3339). Traits that decode `Id`, `Visibility`, or `Instant` extend
+  it (directly or transitively); traits that only use plain primitives or `DecoderSupport` helpers (`OAuthCodecs`,
+  `AsyncRefreshCodecs`, `InstanceCodecs`) do not.
 - **`DecoderSupport`** holds pure helpers that are *called*, not searched: `flag`, `count`, `parseTimestamp`,
   `requiredTimestamp`, `optionalTimestamp`, `fieldDecoder`, the non-given `intLike`/`tokenCreatedAt`, and the
-  generic `decodeOption[A]`/`optionalEntity[A]`. Being plain functions, they add no inheritance edge.
+  generic `optionalEntity[A]`. Being plain functions, they add no inheritance edge.
 - **Sum types go through the smart constructors.** Enum-like domain types decode with
   `Decoder.decodeString.emap(value => X.fromWire(value).toRight(s"Unknown ..."))`, so unknown wire values fail
   loudly: `Visibility`, `MediaType`, `TimelineAccess`, `AccountStateError`, `QuoteState`, `QuoteApprovalPolicy`,

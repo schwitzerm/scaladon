@@ -6,7 +6,7 @@ import ca.schwitzer.scaladon.domain.*
 
 import DecoderSupport.*
 
-trait InstanceCodecs extends PrimitiveCodecs:
+trait InstanceCodecs:
 
   given Decoder[TimelineAccess] =
     Decoder.decodeString.emap(value => TimelineAccess.fromWire(value).toRight(s"Unknown timeline access '$value'"))

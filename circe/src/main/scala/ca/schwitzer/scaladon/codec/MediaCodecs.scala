@@ -6,8 +6,6 @@ import ca.schwitzer.scaladon.domain.*
 
 trait MediaCodecs extends PrimitiveCodecs:
 
-  // Declared before its consumers (`Status`, `ScheduledStatus`) because a given defined later in
-  // this object is not visible to implicit search here.
   given Decoder[MediaType] =
     Decoder.decodeString.emap(value => MediaType.fromWire(value).toRight(s"Unknown media type '$value'"))
 

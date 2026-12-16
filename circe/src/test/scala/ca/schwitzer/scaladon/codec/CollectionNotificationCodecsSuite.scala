@@ -9,7 +9,8 @@ import ca.schwitzer.scaladon.domain.{
   CollectionItem,
   CollectionItemState,
   CollectionWithAccounts,
-  Notification
+  Notification,
+  ShallowTag
 }
 
 class CollectionNotificationCodecsSuite extends FunSuite:
@@ -23,29 +24,29 @@ class CollectionNotificationCodecsSuite extends FunSuite:
        |"content":"<p>hi</p>","created_at":"2019-11-05T13:23:09.000Z","visibility":"public",
        |"reblogs_count":0,"favourites_count":0}""".stripMargin
 
-  private val collectionJson: String =
-    """{
-      |  "id": "123",
-      |  "account_id": "1",
-      |  "uri": "https://x/collections/123",
-      |  "url": null,
-      |  "name": "Cats",
-      |  "description": "",
-      |  "language": null,
-      |  "local": true,
-      |  "sensitive": false,
-      |  "discoverable": true,
-      |  "tag": null,
-      |  "item_count": 2,
-      |  "items": [
-      |    { "id": "7", "account_id": "1", "state": "accepted", "created_at": "2025-01-01T00:00:00.000Z" }
-      |  ],
-      |  "created_at": "2025-01-01T00:00:00.000Z",
-      |  "updated_at": "2025-01-02T00:00:00.000Z"
-      |}""".stripMargin
+  private def collectionPayload(tagJson: String): String =
+    s"""{
+       |  "id": "123",
+       |  "account_id": "1",
+       |  "uri": "https://x/collections/123",
+       |  "url": null,
+       |  "name": "Cats",
+       |  "description": "",
+       |  "language": null,
+       |  "local": true,
+       |  "sensitive": false,
+       |  "discoverable": true,
+       |  "tag": $tagJson,
+       |  "item_count": 2,
+       |  "items": [
+       |    { "id": "7", "account_id": "1", "state": "accepted", "created_at": "2025-01-01T00:00:00.000Z" }
+       |  ],
+       |  "created_at": "2025-01-01T00:00:00.000Z",
+       |  "updated_at": "2025-01-02T00:00:00.000Z"
+       |}""".stripMargin
 
   test("a collection decodes its items and normalises null and empty optionals") {
-    val collection = decode[Collection](collectionJson).toOption.get
+    val collection = decode[Collection](collectionPayload("null")).toOption.get
     assertEquals(collection.id.value, "123")
     assertEquals(collection.url, None)
     assertEquals(collection.description, None)
@@ -70,7 +71,7 @@ class CollectionNotificationCodecsSuite extends FunSuite:
   }
 
   test("a collection with accounts decodes the owner alongside the collection") {
-    val json   = s"""{"accounts":[$minimalAccount],"collection":$collectionJson}"""
+    val json   = s"""{"accounts":[$minimalAccount],"collection":${collectionPayload("null")}}"""
     val result = decode[CollectionWithAccounts](json).toOption.get
     assertEquals(result.accounts.map(_.id.value), List("1"))
     assertEquals(result.collection.name, "Cats")
@@ -98,4 +99,17 @@ class CollectionNotificationCodecsSuite extends FunSuite:
     assertEquals(notification.status.map(_.id.value), Some("9"))
     assertEquals(notification.collection, None)
     assertEquals(notification.fallback, None)
+  }
+
+  test("a collection decodes an embedded shallow tag and a notification decodes an embedded collection") {
+    val taggedCollection = collectionPayload("""{ "name": "cats", "url": "https://x/tags/cats" }""")
+    val collection       = decode[Collection](taggedCollection).toOption.get
+    assertEquals(collection.tag, Some(ShallowTag("cats", "https://x/tags/cats")))
+
+    val json =
+      s"""{"id":"43","type":"added_to_collection","created_at":"2025-01-03T00:00:00.000Z",
+         |"account":$minimalAccount,"collection":$taggedCollection}""".stripMargin
+    val notification = decode[Notification](json).toOption.get
+    assertEquals(notification.collection.map(_.name), Some("Cats"))
+    assertEquals(notification.collection.flatMap(_.tag), Some(ShallowTag("cats", "https://x/tags/cats")))
   }
